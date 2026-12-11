@@ -1989,22 +1989,6 @@ void ZGameInterface::OnDrawStateLogin(MDrawContext* pDC)
 	MWidget* pWidget = m_IDLResource.FindWidget("LoginFrame");
 	MPicture* pPicture = (MPicture*)m_IDLResource.FindWidget("Login_BackgrdImg");
 
-	if (getenv("GUNZ_UI_DEBUG"))
-	{
-		static u64 LastLog = 0;
-		const u64 Now = GetGlobalTimeMS();
-		if (Now - LastLog >= 2000)
-		{
-			LastLog = Now;
-			MLog("UI-DEBUG login: state=%d frame=%p(visible=%d, rect=%d,%d %dx%d) backgrd=%p(opacity=%d) workspace=%dx%d\n",
-				(int)m_nLoginState, (void*)pWidget, pWidget ? (int)pWidget->IsVisible() : -1,
-				pWidget ? pWidget->GetRect().x : 0, pWidget ? pWidget->GetRect().y : 0,
-				pWidget ? pWidget->GetRect().w : 0, pWidget ? pWidget->GetRect().h : 0,
-				(void*)pPicture, pPicture ? (int)pPicture->GetOpacity() : -1,
-				MGetWorkspaceWidth(), MGetWorkspaceHeight());
-		}
-	}
-
 	if (!pWidget || !pPicture)
 		return;
 
@@ -5753,7 +5737,6 @@ MBitmap* ZGameInterface::GetQuestItemIcon(int nItemID, bool bSmallIcon)
 void ZGameInterface::OnResponseServerStatusInfoList(const int nListCount, void* pBlob)
 {
 	DMLog("OnResponseServerStatusInfoList\n");
-	{ static int Logged = 0; if (Logged++ < 3) mlog("Locator: received server list (%d entries)\n", nListCount); }
 	ZServerView* pServerList = (ZServerView*)m_IDLResource.FindWidget("SelectedServer");
 	if (!pServerList)
 		return;
@@ -5861,17 +5844,9 @@ void ZGameInterface::RequestServerStatusListInfo()
 	MCommand* pCmd = ZNewCmd(MC_REQUEST_SERVER_LIST_INFO);
 	if (pCmd)
 	{
-		{
-			static int Logged = 0;
-			if (Logged < 3) { ++Logged; mlog("Locator: requesting server list (%d locators, state %d)\n", int(pLocatorList->GetSize()), int(m_nLoginState)); }
-		}
 		const string strIP = pLocatorList->GetIPByPos(m_nLocServ++);
 		m_nLocServ %= pLocatorList->GetSize();
 
-		{
-			static const bool NetDbg = [] { const char* e = getenv("GUNZ_NET_DEBUG"); return e && *e && *e != '0'; }();
-			if (NetDbg) mlog("NET-DEBUG: locator request to '%s':%d (list size %d)\n", strIP.c_str(), LOCATOR_PORT, int(pLocatorList->GetSize()));
-		}
 		GetGameClient()->SendCommandByUDP(pCmd, const_cast<char*>(strIP.c_str()), LOCATOR_PORT);
 		delete pCmd;
 	}

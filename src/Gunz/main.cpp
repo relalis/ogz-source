@@ -221,32 +221,6 @@ RRESULT OnCreate(void *pParam)
 
 	mlog("main : OnCreate() done\n");
 
-	// Opt-in map loading test: GUNZ_TEST_MAP=Mansion,Dojo opens each map exactly like ZWorld::Create does,
-	// logs the result and exits. Lets a port be checked against the real game data without a server.
-	if (const char* TestMaps = getenv("GUNZ_TEST_MAP"))
-	{
-		bool AllOk = true;
-		std::string List = TestMaps;
-		size_t Pos = 0;
-		while (Pos <= List.size())
-		{
-			auto End = List.find(',', Pos);
-			if (End == std::string::npos) End = List.size();
-			auto Name = List.substr(Pos, End - Pos);
-			Pos = End + 1;
-			if (Name.empty()) continue;
-			char Path[256];
-			sprintf_safe(Path, "maps/%s/%s.rs", Name.c_str(), Name.c_str());
-			RBspObject Bsp;
-			const bool Ok = Bsp.Open(Path, RBspObject::ROpenMode::Runtime, nullptr, nullptr);
-			mlog("TEST-MAP %s: %s\n", Name.c_str(), Ok ? "OK" : "FAILED");
-			AllOk &= Ok;
-		}
-		mlog("TEST-MAP result: %s\n", AllOk ? "ALL OK" : "SOME FAILED");
-		fflush(nullptr);
-		_exit(AllOk ? 0 : 1);	// skip static destructors of a half-initialised app
-	}
-
 	SetFocus(g_hWnd);
 
 	return R_OK;

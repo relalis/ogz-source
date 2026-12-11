@@ -155,19 +155,7 @@ u32 WaitForMultipleEvents(size_t NumEvents, MSignalEvent* const * EventArray, u3
 	if (ret == 0)
 		return MSync::WaitTimeout;
 	if (ret < 0)
-	{
-		static std::atomic<int> Logged{ 0 };
-		if (Logged < 5)
-		{
-			++Logged;
-			const int Err = errno;
-			std::string Fds;
-			for (int i = 0; i < int(NumEvents); ++i)
-				Fds += std::to_string(EventArray[i]->EventHandle) + (fcntl(EventArray[i]->EventHandle, F_GETFD) < 0 ? "(closed) " : " ");
-			MLog("WaitForMultipleEvents: select() failed, errno %d (%s), fds: %s\n", Err, strerror(Err), Fds.c_str());
-		}
 		return MSync::WaitFailed;
-	}
 
 	for (int i = 0; i < int(NumEvents); ++i) {
 		auto& e = EventArray[i];

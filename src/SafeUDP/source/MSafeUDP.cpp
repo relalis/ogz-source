@@ -269,7 +269,6 @@ void MSocketThread::Destroy()
 
 void MSocketThread::Run()
 {
-	MLog("UDP thread: starting\n");
 	// MSafeUDP::Create sets m_pSafeUDP before starting this thread, so normally there is nothing to wait for. The
 	// kill event is a level signal that nothing re-arms after a previous Destroy(), so only the explicit flag decides
 	// whether to quit here (a stale kill signal used to end the thread before it ever sent a datagram).
@@ -277,14 +276,12 @@ void MSocketThread::Run()
 	{
 		if (m_bKillRequested)
 		{
-			MLog("UDP thread: killed before start\n");
 			return;
 		}
 		std::this_thread::sleep_for(std::chrono::milliseconds(10));
 	}
 	if (m_bKillRequested)
 	{
-		MLog("UDP thread: killed before start\n");
 		return;
 	}
 	// A datagram socket is always writable; waiting for a "write ready" edge before the first flush only
@@ -304,7 +301,6 @@ void MSocketThread::Run()
 		MSocket::EventSelect(m_pSafeUDP->GetLocalSocket(), SocketEvent, Flags);
 	}
 
-	MLog("UDP thread: running (socket %d)\n", int(m_pSafeUDP->GetLocalSocket()));
 	while (true)
 	{
 		// select()-style waits return the lowest signalled index, which can starve the kill event.
@@ -316,10 +312,6 @@ void MSocketThread::Run()
 		if (WaitResult == MSync::WaitFailed)
 		{
 			LOG_SOCKET_ERROR("WaitForMultipleEvents", WaitResult);
-		}
-		{
-			static std::atomic<int> Logged{ 0 };
-			if (Logged < 8) { ++Logged; MLog("UDP thread: wait returned %u\n", unsigned(WaitResult)); }
 		}
 
 		switch (WaitResult)
@@ -459,10 +451,6 @@ bool MSocketThread::PushSend(const char* pszIP, int nPort, char* pPacket, u32 dw
 	MSocket::sockaddr_in Addr;
 	if (MNetLink::MakeSockAddr(pszIP, nPort, &Addr) == false)
 		return false;
-	{
-		static std::atomic<int> Logged{ 0 };
-		if (Logged < 4) { ++Logged; MLog("UDP: queued %d bytes for %s:%d\n", int(dwPacketSize), pszIP, nPort); }
-	}
 
 	MSendQueueItem* pSendItem = new MSendQueueItem;
 	pSendItem->dwIP = Addr.sin_addr.S_un.S_addr;
@@ -521,19 +509,6 @@ bool MSocketThread::SendPacket(const T& DestAddr, const void* Data, size_t DataS
 		0,
 		reinterpret_cast<const MSocket::sockaddr*>(&DestAddr),
 		sizeof(DestAddr));
-
-	{
-		// Always-on, short: whether datagrams actually leave and arrive is the first thing to know when the
-		// Locator list stays empty.
-		static std::atomic<int> Logged{ 0 };
-		if (Logged < 6) {
-			++Logged;
-			const auto* Ip = reinterpret_cast<const unsigned char*>(&reinterpret_cast<const MSocket::sockaddr_in*>(&DestAddr)->sin_addr);
-			MLog("UDP: sendto %d bytes -> %d.%d.%d.%d:%d returned %d%s\n", int(DataSize), Ip[0], Ip[1], Ip[2], Ip[3],
-				int(MSocket::ntohs(reinterpret_cast<const MSocket::sockaddr_in*>(&DestAddr)->sin_port)),
-				int(SendToResult), SendToResult == MSocket::SocketError ? " (error)" : "");
-		}
-	}
 
 	if (SendToResult == MSocket::SocketError)
 	{
@@ -693,11 +668,6 @@ bool MSocketThread::Recv()
 		}
 
 		if (nRecv <= 0) break;
-
-		{
-			static std::atomic<int> Logged{ 0 };
-			if (Logged < 6) { ++Logged; MLog("UDP: received %d bytes\n", int(nRecv)); }
-		}
 
 		if (m_fnCustomRecvCallback &&
 			OnCustomRecv(AddrFrom.sin_addr.S_un.S_addr, AddrFrom.sin_port, RecvBuf, nRecv) == true) {

@@ -12,3 +12,4 @@
 .vscode/settings.json
 /build
 /install
+.DS_Store

@@ -278,32 +278,16 @@ int MClient::MakeCmdPacket(char* pOutPacket, int iMaxPacketSize, MPacketCrypter*
 }
 
 
-// GUNZ_NET_DEBUG=1 traces the TCP handshake/receive path into the log.
-static bool NetDebug()
-{
-	static const bool v = [] { const char* e = getenv("GUNZ_NET_DEBUG"); return e && *e && *e != '0'; }();
-	return v;
-}
-
 bool MClient::OnSockConnect(SOCKET sock)
 {
-	if (NetDebug()) MLog("NET-DEBUG: TCP connected\n");
 	return true;
 }
 bool MClient::OnSockDisconnect(SOCKET sock)
 {
-	if (NetDebug()) MLog("NET-DEBUG: TCP disconnected\n");
 	return true;
 }
 bool MClient::OnSockRecv(SOCKET sock, char* pPacket, u32 dwSize)
 {
-	if (NetDebug())
-	{
-		char hex[3 * 24 + 1]; hex[0] = 0;
-		for (u32 i = 0; i < dwSize && i < 24; ++i)
-			sprintf(hex + strlen(hex), "%02x ", (unsigned char)pPacket[i]);
-		MLog("NET-DEBUG: recv %u bytes: %s\n", dwSize, hex);
-	}
 	// New Cmd Buffer ////////////////
 	MCommandBuilder* pCmdBuilder = GetCommandBuilder();
 	pCmdBuilder->SetUID(m_This, GetSenderUIDBySocket(sock));
@@ -324,7 +308,6 @@ bool MClient::OnSockRecv(SOCKET sock, char* pPacket, u32 dwSize)
 
 	while(MPacketHeader* pNetCmd = pCmdBuilder->GetNetCommand()) {
 		if (pNetCmd->nMsg == MSGID_REPLYCONNECT) {
-			if (NetDebug()) MLog("NET-DEBUG: got MSGID_REPLYCONNECT\n");
 			MReplyConnectMsg* pMsg = (MReplyConnectMsg*)pNetCmd;
 			MUID HostUID, AllocUID;
 			unsigned int nTimeStamp;

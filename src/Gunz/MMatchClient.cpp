@@ -142,9 +142,7 @@ MMatchClient::MMatchClient()
 MMatchClient::~MMatchClient()
 {
 	m_SafeUDP.SetCustomRecvCallback(NULL);
-	mlog("MMatchClient: stopping UDP thread\n");
 	m_SafeUDP.Destroy();
-	mlog("MMatchClient: UDP thread stopped\n");
 	ClearObjCaches();
 }
 

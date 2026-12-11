@@ -36,12 +36,11 @@ the file-backed replacement for the Windows registry lives in
 
 The client needs an assets/data set from the original game; none is included.
 
-### Linux (what was actually tested)
+### Linux client
 
 ```sh
-cmake -S src -B build/linux -G Ninja -DGUNZ_BUILD_CLIENT=ON -DCMAKE_BUILD_TYPE=Release \
-      -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
-cmake --build build/linux
+./build-linux.sh              # client -> build/linux-client/bin/Gunz
+./run-linux.sh /path/to/data  # needs a Vulkan driver (mesa-vulkan-drivers, NVIDIA/AMD)
 ```
 Needs the same libraries as above (`libsdl2-dev libfreetype-dev libbullet-dev libopus-dev
 portaudio19-dev libsodium-dev libcurl4-openssl-dev libssl-dev libsqlite3-dev libvulkan-dev`).
@@ -51,7 +50,7 @@ portaudio19-dev libsodium-dev libcurl4-openssl-dev libssl-dev libsqlite3-dev lib
 The dedicated server build is the original one. On a Linux server:
 
 ```sh
-./build-linux.sh        # = cmake src, build --target install; GUNZ_BUILD_CLIENT defaults to OFF
+./build-linux.sh server   # MatchServer, Locator, PatchCreator -> build/linux-server/bin/   (./build-linux.sh all builds both)
 ```
 
 `GUNZ_BUILD_CLIENT` defaults to ON only on macOS. The client and the server cannot be built in
@@ -147,7 +146,6 @@ from the device layer.
   MatchServer. Connect results are now taken from `SO_ERROR`.
 - Release builds only list servers from a Locator (`system/locale.xml`/`system.xml` `LOCATORLIST`, UDP port 8900).
   `./run-macos.sh <datadir> --direct` adds the "Debug Server" entry that connects to a typed IP/port.
-- `GUNZ_UI_DEBUG=1` logs login-frame state; `GUNZ_NET_DEBUG=1` logs TCP connect/recv/handshake.
 
 macOS status is still unproven by the author: everything above was checked on Linux (lavapipe, loopback sockets) only.
 
@@ -162,8 +160,7 @@ macOS status is still unproven by the author: everything above was checked on Li
   after login/disconnect).
 - `MZip.cpp` had `typedef unsigned long dword;` inside the packed on-disk zip header structs. `unsigned long` is 64-bit on
   macOS/Linux, so no `.mrs` archive could be read (maps, and anything else inside archives, were missing: "Can't create
-  a Game!"). It is `uint32_t` now. Check with `GUNZ_TEST_MAP=Mansion,Dojo ./run-macos.sh <datadir>`: opens each map the
-  way the game does, logs `TEST-MAP <name>: OK|FAILED` and exits (all 89 maps of open-gunz/ogz-client load on Linux).
+  a Game!"). It is `uint32_t` now.
 - Fullscreen/borderless use SDL's "fullscreen desktop" without a macOS Space transition (covers menu bar/Dock) and render
   at the desktop size (the swapchain follows the window); the configured resolution only applies in windowed mode.
 
@@ -184,8 +181,6 @@ macOS status is still unproven by the author: everything above was checked on Li
   A material whose texture cannot be loaded is now logged ("map texture '...' could not be loaded").
 - Linux client: `./build-linux.sh [client|server|all]` and `./run-linux.sh <datadir>`. The client no longer links libstdc++
   statically (it dlopens Vulkan drivers); the server still does.
-- `GUNZ_TEST_MAP` now leaves with `_exit` (static destructors of a half-initialised app crashed).
-- The log line "Locator: received server list (N entries)" shows whether the Locator answered.
 
 ## Shutdown hangs (round 2)
 - `TaskManager` (mesh loader worker) was a detached thread blocked on a condition variable; destroying the static at exit()
@@ -215,3 +210,11 @@ send/ack/kill event on macOS only ever woke by timeout. The UDP thread therefore
 The constructor now assigns in its body. Moves also no longer leave the source holding (and double-closing) the same
 descriptors. Also: an empty destination host ("" - the legacy agent peer) now fails quietly in `MNetLink::MakeSockAddr`
 instead of logging on every frame.
+
+## Release cleanup
+All temporary diagnostics were removed once the Locator list, login, matches and shutdown were confirmed working on macOS:
+`GUNZ_NET_DEBUG`, `GUNZ_UI_DEBUG`, `GUNZ_TEST_MAP` and the always-on `UDP:` / `UDP thread:` / `Locator:` log lines. What stays:
+- `GUNZ_DATA_DIR` (set by `run-macos.sh` / `run-linux.sh`), `GUNZ_FONT_DIR`.
+- `--direct` / `GUNZ_DIRECT_CONNECT=1`: show the "Debug Server" entry (connect to a typed IP/port without a Locator).
+- Shutdown watchdog: if exiting takes longer than 10 s the process logs one line and terminates instead of hanging.
+- Failure logging that existed before (socket errors, missing map textures).
