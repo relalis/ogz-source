@@ -26,7 +26,7 @@ public:
 		auto VBSizeInBytes = sizeof(VertexType) * NumVertices;
 
 		if (FAILED(RGetDevice()->CreateVertexBuffer(VBSizeInBytes, 0,
-			FVF, D3DPOOL_MANAGED,
+			FVF, RGPOOL_MANAGED,
 			MakeWriteProxy(VB), nullptr)))
 			return;
 
@@ -42,7 +42,7 @@ public:
 		auto IBSizeInBytes = sizeof(IndexType) * NumIndices;
 
 		if (FAILED(RGetDevice()->CreateIndexBuffer(IBSizeInBytes, 0,
-			GetD3DFormat<IndexType>(), D3DPOOL_MANAGED,
+			GetD3DFormat<IndexType>(), RGPOOL_MANAGED,
 			MakeWriteProxy(IB), nullptr)))
 			return;
 
@@ -65,7 +65,7 @@ public:
 		RGetDevice()->SetStreamSource(0, VB.get(), 0, sizeof(VertexType));
 		RGetDevice()->SetIndices(IB.get());
 
-		RGetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, 0, NumVertices, 0, NumIndices / 3);
+		RGetDevice()->DrawIndexedPrimitive(RGPT_TRIANGLELIST, 0, 0, NumVertices, 0, NumIndices / 3);
 
 		return true;
 	}
@@ -79,8 +79,8 @@ public:
 	}
 
 private:
-	D3DPtr<struct IDirect3DVertexBuffer9> VB;
-	D3DPtr<struct IDirect3DIndexBuffer9> IB;
+	RGPtr<struct RGVertexBuffer> VB;
+	RGPtr<struct RGIndexBuffer> IB;
 	size_t NumVertices, NumIndices;
 };
 
@@ -96,7 +96,7 @@ struct SimpleVertex
 	v3 pos;
 };
 
-using SphereMesh = SimpleMesh<SimpleVertex, u16, D3DFVF_XYZ>;
+using SphereMesh = SimpleMesh<SimpleVertex, u16, RGFVF_XYZ>;
 
 inline SphereMesh CreateSphere(float Radius, int Slices, int Stacks)
 {

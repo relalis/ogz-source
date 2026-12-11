@@ -1,6 +1,5 @@
 #include "stdafx.h"
 
-#include <mmsystem.h>
 #include "ZEffectLightFragment.h"
 #include "RealSpace2.h"
 #include "Physics.h"
@@ -55,7 +54,7 @@ bool ZEffectLightFragment::Draw(u64 nTime)
 	return true;
 }
 
-ZEffectLightFragment2::ZEffectLightFragment2(LPDIRECT3DTEXTURE9 pEffectBillboardTexture,
+ZEffectLightFragment2::ZEffectLightFragment2(RGTexture* pEffectBillboardTexture,
 	const rvector& Pos, const rvector& Velocity)
 	: ZEffectBillboard2(pEffectBillboardTexture)
 {

@@ -17,7 +17,7 @@ struct MWIDGETRESOURCE{
 	MRECT				Bounds;	
 	bool				bBounds;
 
-	class MWIDGETINFOLIST : public list<MWIDGETINFO*>{
+	class MWIDGETINFOLIST : public std::list<MWIDGETINFO*>{
 	public:
 		virtual ~MWIDGETINFOLIST(void){
 			// Delete Automatically
@@ -29,7 +29,7 @@ struct MWIDGETRESOURCE{
 	} Children;
 };
 
-class MResourceMap : public map<string, MWIDGETRESOURCE*>{
+class MResourceMap : public std::map<std::string, MWIDGETRESOURCE*>{
 public:
 	virtual ~MResourceMap(void){
 		// Delete Automatically

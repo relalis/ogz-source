@@ -50,12 +50,12 @@ public:
 	void Create(void);
 	bool IsCreated(void){ return m_bCreate; }
 
-	bool Draw(LPDIRECT3DTEXTURE9 pEffectBillboardTexture, rvector &Pos, rvector &Dir, rvector &Up, rvector &Scale, float fOpacity);
+	bool Draw(RGTexture* pEffectBillboardTexture, rvector &Pos, rvector &Dir, rvector &Up, rvector &Scale, float fOpacity);
 };
 
 class ZEffectBillboard2 : public ZEffect{
 protected:
-	LPDIRECT3DTEXTURE9	m_pEffectBillboardTexture;
+	RGTexture*	m_pEffectBillboardTexture;
 	static ZEffectBillboardDrawer	m_EffectBillboardDrawer;
 public:
 	rvector			m_Pos;
@@ -64,7 +64,7 @@ public:
 	rvector			m_Scale;
 	float			m_fOpacity;
 public:
-	ZEffectBillboard2(LPDIRECT3DTEXTURE9 pEffectBillboardTexture);
+	ZEffectBillboard2(RGTexture* pEffectBillboardTexture);
 	virtual ~ZEffectBillboard2(void);
 
 	virtual bool Draw(u64 nTime) override;

@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include <d3d9.h>
+#include "RGfx.h"
 #include "RShaderMgr.h"
 #include "RealSpace2.h"
 #include "RMtrl.h"
@@ -13,7 +13,7 @@
 RShaderMgr RShaderMgr::msInstance;
 bool RShaderMgr::mbUsingShader = true;
 RMtrl* RShaderMgr::mpMtrl = 0;
-D3DLIGHT9 RShaderMgr::mLight[MAX_LIGHT];
+RGLight RShaderMgr::mLight[MAX_LIGHT];
 
 RShaderMgr::RShaderMgr()
 {
@@ -48,17 +48,17 @@ bool RShaderMgr::Initialize()
 	if (m_ShaderVec.size() == 0)
 	{
 		HRESULT hr;
-		D3DPtr<IDirect3DVertexDeclaration9> VShaderDecl;
+		RGPtr<RGVertexDeclaration> VShaderDecl;
 
-		D3DVERTEXELEMENT9 decl[] =
+		RGVertexElement decl[] =
 		{
-			{ 0,  0, D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION,		0 },
-			{ 0, 12, D3DDECLTYPE_FLOAT2, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_BLENDWEIGHT,	0 },
-			{ 0, 20, D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_BLENDINDICES,	0 },
-			{ 0, 32, D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_NORMAL,		0 },
-			{ 0, 44, D3DDECLTYPE_FLOAT2, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD,		0 },
+			{ 0,  0, RGDECLTYPE_FLOAT3, RGDECLMETHOD_DEFAULT, RGDECLUSAGE_POSITION,		0 },
+			{ 0, 12, RGDECLTYPE_FLOAT2, RGDECLMETHOD_DEFAULT, RGDECLUSAGE_BLENDWEIGHT,	0 },
+			{ 0, 20, RGDECLTYPE_FLOAT3, RGDECLMETHOD_DEFAULT, RGDECLUSAGE_BLENDINDICES,	0 },
+			{ 0, 32, RGDECLTYPE_FLOAT3, RGDECLMETHOD_DEFAULT, RGDECLUSAGE_NORMAL,		0 },
+			{ 0, 44, RGDECLTYPE_FLOAT2, RGDECLMETHOD_DEFAULT, RGDECLUSAGE_TEXCOORD,		0 },
 
-			D3DDECL_END()
+			RGDECL_END()
 		};
 
 		if (FAILED(hr = RGetDevice()->CreateVertexDeclaration(decl, MakeWriteProxy(VShaderDecl))))
@@ -88,7 +88,7 @@ bool RShaderMgr::Initialize()
 	return true;
 }
 
-LPDIRECT3DVERTEXSHADER9 RShaderMgr::getShader(int i_)
+RGVertexShader* RShaderMgr::getShader(int i_)
 {
 	if (i_ >= (int)m_ShaderVec.size())
 	{
@@ -99,7 +99,7 @@ LPDIRECT3DVERTEXSHADER9 RShaderMgr::getShader(int i_)
 	return m_ShaderVec[i_].get();
 }
 
-LPDIRECT3DVERTEXDECLARATION9 RShaderMgr::getShaderDecl(int i)
+RGVertexDeclaration* RShaderMgr::getShaderDecl(int i)
 {
 	if (i >= (int)m_ShaderDeclVec.size())
 	{
@@ -152,7 +152,7 @@ void RShaderMgr::setMtrl(color_r32& rColor_, float fVisAlpha_)
 	mpMtrl->m_specular.a = 1.f;
 }
 
-void RShaderMgr::setLight(int iLignt_, D3DLIGHT9* pLight_)
+void RShaderMgr::setLight(int iLignt_, RGLight* pLight_)
 {
 	if (!mbUsingShader) return;
 	if (iLignt_ >= MAX_LIGHT) return;
@@ -182,7 +182,7 @@ void RShaderMgr::setAmbient(u32 value_)
 
 void RShaderMgr::Update()
 {
-	LPDIRECT3DDEVICE9 dev = RealSpace2::RGetDevice();
+	RGDevice* dev = RealSpace2::RGetDevice();
 
 	// Update lights
 	for (size_t i{}; i < 2; ++i)
@@ -225,7 +225,7 @@ void RShaderMgr::Update()
 
 void RShaderMgr::init()
 {
-	LPDIRECT3DDEVICE9 dev = RealSpace2::RGetDevice();
+	RGDevice* dev = RealSpace2::RGetDevice();
 
 	v4 constv{ 0, 0, 0, 0 };
 	v4 constvatten{ 0.1f, 0.1f, 0.1f, 0.1f };

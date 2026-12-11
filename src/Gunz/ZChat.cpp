@@ -37,7 +37,10 @@ void ZChatOutput(MCOLOR color, const char* szMsg, ZChat::ZCHAT_LOC loc)
 void ZChatOutputF(const char *szFormat, ...)
 {
 	char buffer[256] = { 0 };
-	vsnprintf(buffer, sizeof(buffer), szFormat, GETVA(szFormat));
+	va_list va;
+	va_start(va, szFormat);
+	vsnprintf(buffer, sizeof(buffer), szFormat, va);
+	va_end(va);
 	ZChatOutput(buffer, ZChat::CMT_NORMAL);
 }
 

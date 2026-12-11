@@ -11,6 +11,45 @@
 #include <climits>
 #include <cstdlib>
 #include <libgen.h>
+#include <unistd.h>
+#include <vector>
+#include <cstring>
+#endif
+
+#ifndef _WIN32
+// realpath() needs a PATH_MAX buffer (these callers pass 256 bytes, which aborts under _FORTIFY_SOURCE) and fails for
+// files that only exist inside an archive. _fullpath() semantics instead: make absolute against the working
+// directory, collapse "." and "..", never touch the filesystem. Writes at most maxlen bytes.
+static void PosixFullPath(const char* In, char* Out, int Maxlen)
+{
+	std::string Path = In ? In : "";
+	for (auto& c : Path) if (c == '\\') c = '/';
+	if (Path.empty() || Path[0] != '/')
+	{
+		char Cwd[4096];
+		if (!getcwd(Cwd, sizeof(Cwd))) Cwd[0] = 0;
+		Path = std::string(Cwd) + "/" + Path;
+	}
+	const bool TrailingSlash = !Path.empty() && Path.back() == '/';
+	std::vector<std::string> Parts;
+	size_t Pos = 0;
+	while (Pos <= Path.size())
+	{
+		auto End = Path.find('/', Pos);
+		if (End == std::string::npos) End = Path.size();
+		auto Seg = Path.substr(Pos, End - Pos);
+		Pos = End + 1;
+		if (Seg.empty() || Seg == ".") continue;
+		if (Seg == "..") { if (!Parts.empty()) Parts.pop_back(); continue; }
+		Parts.push_back(std::move(Seg));
+	}
+	std::string R;
+	for (auto& P : Parts) { R += '/'; R += P; }
+	if (R.empty() || TrailingSlash) R += '/';
+	if (Maxlen <= 0) return;
+	strncpy(Out, R.c_str(), Maxlen - 1);
+	Out[Maxlen - 1] = 0;
+}
 #endif
 
 #ifdef _WIN32
@@ -151,8 +190,8 @@ void GetRelativePath(char *pRelativePath, int maxlen, const char *pBasePath, con
 	_fullpath(szBasePath, pBasePath, 256);
 	_fullpath(szPath, pPath, 256);
 #else
-	realpath(pBasePath, szBasePath);
-	realpath(pPath, szPath);
+	PosixFullPath(pBasePath, szBasePath, 256);
+	PosixFullPath(pPath, szPath, 256);
 #endif
 
 	strlwr_safe(szPath);
@@ -226,12 +265,16 @@ void GetFullPath(char *pFullPath, int maxlen, const char *pBasePath, const char 
 	_splitpath_s(szFullPath, szDrive, szDir, szFileName, szExt);
 	wsprintf(pFullPath, "%s%s%s", szDrive, szDir, pRelativePath);
 #else
-	char BasePathCopy[MFile::MaxPath];
 	char FullPath[MFile::MaxPath];
-	strcpy_safe(BasePathCopy, pBasePath);
-	realpath(FullPath, BasePathCopy);
-	auto Dir = dirname(FullPath);
-	sprintf_safe(pFullPath, maxlen, "%s%s", Dir, pRelativePath);
+	PosixFullPath(pBasePath, FullPath, sizeof(FullPath));
+	std::string Dir = FullPath;
+	if (Dir.empty() || Dir.back() != '/')
+	{
+		// Like _splitpath: the last component of a path without a trailing separator is a file name.
+		auto Slash = Dir.find_last_of('/');
+		Dir = (Slash == std::string::npos) ? std::string() : Dir.substr(0, Slash + 1);
+	}
+	sprintf_safe(pFullPath, maxlen, "%s%s", Dir.c_str(), pRelativePath);
 #endif
 }
 
@@ -256,7 +299,7 @@ void GetFullPath(char *pFullPath, int maxlen, const char *pRelativePath)
 	_splitpath_s(szFullPath, szDrive, szDir, szFileName, szExt);
 	wsprintf(pFullPath, "%s%s%s", szDrive, szDir, pRelativePath);
 #else
-	realpath(pRelativePath, pFullPath);
+	PosixFullPath(pRelativePath, pFullPath, maxlen);
 #endif
 }
 

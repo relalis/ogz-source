@@ -5,26 +5,20 @@
 #include "RError.h"
 #include "MZFileSystem.h"
 #include "RNameSpace.h"
-#ifdef _WIN32
-#include <d3d9.h>
+#ifdef RS_CLIENT
+#include "RGfx.h"
 #endif
 _NAMESPACE_REALSPACE2_BEGIN
 
 extern int g_nFrameCount, g_nLastFrameCount;
 extern float g_fFPS;
-#ifdef _WIN32
+#ifdef RS_CLIENT
 extern HWND	g_hWnd;
 #endif
 extern MZFileSystem *g_pFileSystem;
 extern rvector RCameraPosition, RCameraDirection, RCameraUp;
 extern rmatrix RView, RProjection, RViewProjection, RViewport, RViewProjectionViewport;
 extern rfrustum RViewFrustum;
-
-enum class GraphicsAPI
-{
-	D3D9,
-	Vulkan,
-};
 
 enum RRENDER_FLAGS
 {
@@ -94,35 +88,30 @@ bool SupportsVertexShaderVersion(int Major, int Minor);
 bool SupportsPixelShaderVersion(int Major, int Minor);
 int MaxStreamsSupported();
 void SetVSync(bool b);
-GraphicsAPI GetGraphicsAPI();
 
-#ifdef _WIN32
-D3DADAPTER_IDENTIFIER9*	RGetAdapterID();
-D3DFORMAT GetDepthStencilFormat();
-const D3DCAPS9& GetDeviceCaps();
+#ifdef RS_CLIENT
+RGAdapterIdentifier*	RGetAdapterID();
+RGFORMAT GetDepthStencilFormat();
+const RGCaps& GetDeviceCaps();
 
-rmatrix RGetTransform(D3DTRANSFORMSTATETYPE ts);
-int RGetAdapterModeCount(D3DFORMAT Format, UINT Adapter = D3DADAPTER_DEFAULT);
-bool REnumAdapterMode(UINT Adapter, D3DFORMAT Format, UINT Mode, D3DDISPLAYMODE* pMode);
-void RSetTransform(D3DTRANSFORMSTATETYPE ts, const rmatrix& mat);
+rmatrix RGetTransform(RGTRANSFORMSTATETYPE ts);
+int RGetAdapterModeCount(RGFORMAT Format, UINT Adapter = RGADAPTER_DEFAULT);
+bool REnumAdapterMode(UINT Adapter, RGFORMAT Format, UINT Mode, RGDisplayMode* pMode);
+void RSetTransform(RGTRANSFORMSTATETYPE ts, const rmatrix& mat);
 #endif
 
 
 class RParticleSystem *RGetParticleSystem();
 
-#ifdef _WIN32
-bool RInitDisplay(HWND hWnd, HINSTANCE inst, const RMODEPARAMS *params, GraphicsAPI API);
+#ifdef RS_CLIENT
+bool RInitDisplay(HWND hWnd, const RMODEPARAMS *params);
 bool RCloseDisplay();
 #endif
 void RSetFileSystem(MZFileSystem *pFileSystem);
 void RAdjustWindow(const RMODEPARAMS* ModeParams);
-#ifdef GetWindowStyle
-#undef GetWindowStyle
-#endif
-u32 GetWindowStyle(const RMODEPARAMS& ModeParams);
 
-#ifdef _WIN32
-LPDIRECT3DDEVICE9 RGetDevice();
+#ifdef RS_CLIENT
+RGDevice* RGetDevice();
 #endif
 
 void RResetDevice(const RMODEPARAMS *params);
@@ -150,8 +139,8 @@ void RSetProjection(float fFov, float fAspect, float fNearZ, float fFarZ);
 
 inline rfrustum& RGetViewFrustum() { return RViewFrustum; }
 void RSetViewport(int x1, int y1, int x2, int y2);
-#ifdef _WIN32
-D3DVIEWPORT9 *RGetViewport();
+#ifdef RS_CLIENT
+RGViewport *RGetViewport();
 #endif
 
 void RResetTransform();
@@ -178,10 +167,8 @@ void RSetGammaRamp(unsigned short nGammaValue = 255);
 void RSetWBuffer(bool bEnable);
 
 void RSetFunction(RFUNCTIONTYPE ft, RFFUNCTION pfunc);
-#ifdef _WIN32
-int RMain(const char *AppName, HINSTANCE this_inst, HINSTANCE prev_inst, LPSTR cmdline,
-	int cmdshow, RMODEPARAMS *pModeParams, WNDPROC winproc, WORD nIconResID,
-	GraphicsAPI API);
+#ifdef RS_CLIENT
+int RMain(const char *AppName, RMODEPARAMS *pModeParams, WNDPROC winproc);
 #endif
 
 _NAMESPACE_REALSPACE2_END

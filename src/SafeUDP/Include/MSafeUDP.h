@@ -1,4 +1,5 @@
 #pragma once
+#include <atomic>
 
 /////////////////////////////////////////////////////////////
 //	SafeUDP.h	- SafeUDP 1.9.2
@@ -144,6 +145,8 @@ public:
 	MLIGHTRECVCALLBACK*		m_fnLightRecvCallback{};
 	MGENERICRECVCALLBACK*	m_fnGenericRecvCallback{};
 
+	~MSocketThread() { if (Thread.joinable()) Destroy(); }
+
 	// Shadows MThread::Create.
 	void Create();
 
@@ -188,6 +191,7 @@ private:
 	MSignalEvent			m_ACKEvent;
 	MSignalEvent			m_SendEvent;
 	MSignalEvent			m_KillEvent;
+	std::atomic<bool>	m_bKillRequested{ false };
 
 	ACKSendList				m_ACKSendList;		// Sending priority High
 	ACKSendList				m_TempACKSendList;	// Temporary ACK List for Sync

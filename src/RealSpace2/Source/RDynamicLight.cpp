@@ -119,9 +119,9 @@ void RDynamicLightManager::SetPosition(const rvector& pos_ )
 
 int RDynamicLightManager::SetLight(const rvector& pos_ )
 {
-	D3DLIGHT9	Light;
-	memset( &Light, 0, sizeof(D3DLIGHT9) );
-	Light.Type = D3DLIGHT_POINT;
+	RGLight	Light;
+	memset( &Light, 0, sizeof(RGLight) );
+	Light.Type = RGLIGHT_POINT;
 	int available_light_slot;
 	int base_slot = 0;
 	node result;
@@ -129,20 +129,20 @@ int RDynamicLightManager::SetLight(const rvector& pos_ )
 
 	if (miNumEnableLight <= 0)
 	{
-		RGetDevice()->SetRenderState( D3DRS_LIGHTING, FALSE );
+		RGetDevice()->SetRenderState( RGRS_LIGHTING, FALSE );
 		return base_slot;
 	}
 
 	if( mbGunLight || mExplosionLightList.size() > 0 )
 	{
-		RGetDevice()->SetRenderState( D3DRS_LIGHTING, TRUE );
-		RGetDevice()->SetRenderState( D3DRS_AMBIENT, 0x00000000 );
+		RGetDevice()->SetRenderState( RGRS_LIGHTING, TRUE );
+		RGetDevice()->SetRenderState( RGRS_AMBIENT, 0x00000000 );
 		
 		RGetShaderMgr()->setAmbient( 0x00000000 );
 	}
 	else
 	{
-		RGetDevice()->SetRenderState( D3DRS_LIGHTING, FALSE );
+		RGetDevice()->SetRenderState( RGRS_LIGHTING, FALSE );
 	}
 
 	if( mbGunLight )	
@@ -155,7 +155,7 @@ int RDynamicLightManager::SetLight(const rvector& pos_ )
 		Light.Position.x		= mGunLight.vPos.x;
 		Light.Position.y		= mGunLight.vPos.y;
 		Light.Position.z		= mGunLight.vPos.z;
-		Light.Type			= D3DLIGHT_POINT;
+		Light.Type			= RGLIGHT_POINT;
 
 		RGetDevice()->SetLight( 0, &Light );
 		RGetDevice()->LightEnable( 0, true );
@@ -216,7 +216,7 @@ int RDynamicLightManager::SetLight(const rvector& pos_ )
 		Light.Diffuse.g		= pCurr->pl->vLightColor.y;
 		Light.Diffuse.b		= pCurr->pl->vLightColor.z;
 		Light.Range			= pCurr->pl->fRange;
-		Light.Type			= D3DLIGHT_POINT;
+		Light.Type			= RGLIGHT_POINT;
 		
 		pCurr->pl->bUsing = TRUE;
 

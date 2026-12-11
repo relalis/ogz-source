@@ -44,22 +44,22 @@ void ZEffectLightFragmentList::Update(float fElapsed)
 
 void ZEffectLightFragmentList::BeginState()
 {
-	LPDIRECT3DDEVICE9 pDevice = RGetDevice();
+	RGDevice* pDevice = RGetDevice();
 
-	pDevice->SetRenderState(D3DRS_ALPHATESTENABLE,	TRUE);
-	pDevice->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+	pDevice->SetRenderState(RGRS_ALPHATESTENABLE,	TRUE);
+	pDevice->SetRenderState(RGRS_ZWRITEENABLE, FALSE);
 
-	pDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
-	pDevice->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-	pDevice->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+	pDevice->SetRenderState(RGRS_ALPHABLENDENABLE, TRUE);
+	pDevice->SetRenderState(RGRS_SRCBLEND, RGBLEND_SRCALPHA);
+	pDevice->SetRenderState(RGRS_DESTBLEND, RGBLEND_ONE);
 
-	pDevice->SetTextureStageState( 0, D3DTSS_COLORARG1 , D3DTA_TEXTURE );
-	pDevice->SetTextureStageState( 0, D3DTSS_COLOROP	, D3DTOP_SELECTARG1 );
-	pDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG1 , D3DTA_DIFFUSE );
-	pDevice->SetTextureStageState( 0, D3DTSS_ALPHAOP	, D3DTOP_SELECTARG1 );
+	pDevice->SetTextureStageState( 0, RGTSS_COLORARG1 , RGTA_TEXTURE );
+	pDevice->SetTextureStageState( 0, RGTSS_COLOROP	, RGTOP_SELECTARG1 );
+	pDevice->SetTextureStageState( 0, RGTSS_ALPHAARG1 , RGTA_DIFFUSE );
+	pDevice->SetTextureStageState( 0, RGTSS_ALPHAOP	, RGTOP_SELECTARG1 );
 
-	pDevice->SetSamplerState( 0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP );
-	pDevice->SetSamplerState( 0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP );
+	pDevice->SetSamplerState( 0, RGSAMP_ADDRESSU, RGTADDRESS_CLAMP );
+	pDevice->SetSamplerState( 0, RGSAMP_ADDRESSV, RGTADDRESS_CLAMP );
 
 	ZEffectBase::BeginState();
 }

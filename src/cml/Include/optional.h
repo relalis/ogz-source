@@ -1,5 +1,17 @@
 #pragma once
 
+#if __cplusplus >= 201703L
+// C++17 (UNIX/macOS client build): use the standard implementation. Using-declarations
+// (instead of a second class) keep unqualified names unambiguous with `using namespace std`.
+#include <optional>
+using std::optional;
+using std::in_place_t;
+using std::in_place;
+using std::nullopt_t;
+using std::nullopt;
+using std::make_optional;
+#else
+
 #include <cassert>
 #include <type_traits>
 #include <utility>
@@ -116,3 +128,5 @@ optional<T> make_optional(Args&&... args)
 {
 	return optional<T>(in_place, std::forward<Args>(args)...);
 };
+
+#endif // __cplusplus >= 201703L

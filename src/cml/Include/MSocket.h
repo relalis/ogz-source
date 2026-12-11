@@ -1,6 +1,21 @@
 #pragma once
 
 #include "GlobalTypes.h"
+#ifndef _WIN32
+// glibc defines ntohl & co. as macros, which clash with MSocket::ntohl.
+#include <arpa/inet.h>
+#undef ntohl
+#undef ntohs
+#undef htonl
+#undef htons
+#ifdef __APPLE__
+// On macOS these are macros only (no functions); keep global functions for code (e.g. asio) that calls them unqualified.
+inline unsigned int htonl(unsigned int x) { return __builtin_bswap32(x); }
+inline unsigned int ntohl(unsigned int x) { return __builtin_bswap32(x); }
+inline unsigned short htons(unsigned short x) { return __builtin_bswap16(x); }
+inline unsigned short ntohs(unsigned short x) { return __builtin_bswap16(x); }
+#endif
+#endif
 
 using HANDLE = void*;
 using SOCKET = uintptr_t;

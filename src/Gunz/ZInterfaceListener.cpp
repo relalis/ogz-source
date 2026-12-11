@@ -1578,10 +1578,10 @@ void ZReport112FromListener()
 	if ( ( pCombo2->GetSelIndex() < 0) || ( pCombo2->GetSelIndex() < 1))
 		return;
 
-	__time64_t long_time;
-	_time64( &long_time);
+	time_t long_time;
+	time(&long_time);
 	struct tm LocalTime;
-	auto err = _localtime64_s(&LocalTime, &long_time);
+	auto err = localtime_s(&LocalTime, &long_time);
 
 	char szBuff[ 256];
 	sprintf_safe( szBuff, "%s\n%s\n%03d:%s\n%04d-%02d-%02d %02d:%02d:%02d\n",

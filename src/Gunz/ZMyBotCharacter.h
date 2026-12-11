@@ -97,7 +97,7 @@ struct BotInfo
 {
 	ZMyBotCharacter* MyBot;
 	std::vector<ZNetBotCharacter*> NetBots;
-	D3DPtr<IDirect3DTexture9> BotCamRenderTarget;
+	RGPtr<RGTexture> BotCamRenderTarget;
 
 	struct {
 		bool Loop = true;

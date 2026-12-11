@@ -695,3 +695,7 @@ MCommandParameter* ZReplayLoader::MakeVersion2CommandParameter(MCommandParameter
 
 	return pParam;
 }
+
+// Needed by RGMain.cpp (which includes ZReplay.inl but not this definition).
+template bool ZReplayLoader::CreateCommandFromStream<ArenaAllocator<unsigned char, BasicArena<std::allocator<char>>>>(
+	const char*, MCommand&, ArenaAllocator<unsigned char, BasicArena<std::allocator<char>>>&);

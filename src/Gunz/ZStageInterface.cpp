@@ -1050,7 +1050,8 @@ bool ZStageInterface::OnNotAllReady()
 
 void ZStageInterface::UpdateStageGameInfo(const int nQL, const int nMapsetID, const int nScenarioID)
 {
-	if (!IsQuestDerivedGameType())
+	if (!ZGetGameClient() || !ZGetGameTypeManager() ||
+		!ZGetGameTypeManager()->IsQuestDerived(ZGetGameClient()->GetMatchStageSetting()->GetGameType()))
 		return;
 
 	if (auto pLabel = ZFindWidgetAs<MLabel>("Stage_QuestLevel"))

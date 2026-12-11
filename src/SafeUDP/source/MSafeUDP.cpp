@@ -1,4 +1,7 @@
 #include "stdafx.h"
+#include <thread>
+#include <chrono>
+#include <atomic>
 #include "MSafeUDP.h"
 #include "MBasePacket.h"
 #include <mutex>
@@ -98,9 +101,13 @@ bool MNetLink::MakeSockAddr(const char* pszIP, int nPort, MSocket::sockaddr_in* 
 	if (pton_ret == 1) {
 		memcpy(&(RemoteAddr.sin_addr), &dwAddr, 4);
 	} else {
+		// Windows resolves "" to the local host; the legacy agent-peer code relies on that with an unset agent address.
+		// Elsewhere it is simply "no destination": fail quietly instead of logging on every frame.
+		if (!pszIP || !*pszIP)
+			return false;
 		auto* pHost = MSocket::gethostbyname(pszIP);
 		if (pHost == NULL) {
-			MLog("<SAFEUDP_ERROR> Can't resolve hostname </SAFEUDP_ERROR>\n");
+			MLog("<SAFEUDP_ERROR> Can't resolve hostname '%s' (port %d) </SAFEUDP_ERROR>\n", pszIP ? pszIP : "(null)", nPort);
 			return false;
 		}
 		memcpy(&RemoteAddr.sin_addr, pHost->h_addr, pHost->h_length);
@@ -249,37 +256,40 @@ bool MNetLink::ClearACKWait(u8 nSafeIndex)
 // MSocketThread class /////////////////////////////////////////////////////////////////////
 void MSocketThread::Create()
 {
+	m_bKillRequested = false;
 	MThread::Create(); 
 }
 
 void MSocketThread::Destroy()
 { 
+	m_bKillRequested = true;
 	m_KillEvent.SetEvent(); 
 	MThread::Destroy(); // Wait for Thread Death
 }
 
 void MSocketThread::Run()
 {
-	while (true)
+	MLog("UDP thread: starting\n");
+	// MSafeUDP::Create sets m_pSafeUDP before starting this thread, so normally there is nothing to wait for. The
+	// kill event is a level signal that nothing re-arms after a previous Destroy(), so only the explicit flag decides
+	// whether to quit here (a stale kill signal used to end the thread before it ever sent a datagram).
+	while (!m_pSafeUDP)
 	{
-		// Check the kill event while waiting for m_pSafeUDP to be set.
-		auto WaitResult = m_KillEvent.Await(100);
-		if (WaitResult == MSync::WaitFailed)
+		if (m_bKillRequested)
 		{
-			LOG_SOCKET_ERROR("m_KillEvent.Await", WaitResult);
+			MLog("UDP thread: killed before start\n");
 			return;
 		}
-		else if (WaitResult == 0)
-		{
-			// Kill event was triggered.
-			return;
-		}
-
-		if (m_pSafeUDP)
-			break;
+		std::this_thread::sleep_for(std::chrono::milliseconds(10));
 	}
-
-	bool bSendable = false;
+	if (m_bKillRequested)
+	{
+		MLog("UDP thread: killed before start\n");
+		return;
+	}
+	// A datagram socket is always writable; waiting for a "write ready" edge before the first flush only
+	// risked dropping the wake-up for requests queued before it arrived.
+	bool bSendable = true;
 	auto SocketEvent = MSocket::CreateEvent();
 	MSignalEvent* EventArray[]{
 		&SocketEvent,
@@ -294,13 +304,22 @@ void MSocketThread::Run()
 		MSocket::EventSelect(m_pSafeUDP->GetLocalSocket(), SocketEvent, Flags);
 	}
 
+	MLog("UDP thread: running (socket %d)\n", int(m_pSafeUDP->GetLocalSocket()));
 	while (true)
 	{
+		// select()-style waits return the lowest signalled index, which can starve the kill event.
+		if (m_bKillRequested)
+			goto end_thread;
+
 		auto WaitResult = WaitForMultipleEvents(EventArray, SAFEUDP_SAFE_MANAGE_TIME);
 
 		if (WaitResult == MSync::WaitFailed)
 		{
 			LOG_SOCKET_ERROR("WaitForMultipleEvents", WaitResult);
+		}
+		{
+			static std::atomic<int> Logged{ 0 };
+			if (Logged < 8) { ++Logged; MLog("UDP thread: wait returned %u\n", unsigned(WaitResult)); }
 		}
 
 		switch (WaitResult)
@@ -325,15 +344,16 @@ void MSocketThread::Run()
 
 			// ACK Send Event
 		case 1:
-			FlushACK();
+			// Reset before flushing: a request queued after the flush but before the reset would lose its wake-up.
 			m_ACKEvent.ResetEvent();
+			FlushACK();
 			break;
 
 			// Packet Send Event
 		case 2:
+			m_SendEvent.ResetEvent();
 			if (bSendable == true)
 				FlushSend();
-			m_SendEvent.ResetEvent();
 			break;
 
 			// Kill event
@@ -350,6 +370,11 @@ void MSocketThread::Run()
 	}
 
 end_thread:
+
+#ifndef _WIN32
+	// The event wraps the UDP socket's descriptor, which MSafeUDP::CloseSocket closes itself; do not close it twice.
+	SocketEvent.EventHandle = -1;
+#endif
 
 	// Clear Queues
 	LockSend();
@@ -434,6 +459,10 @@ bool MSocketThread::PushSend(const char* pszIP, int nPort, char* pPacket, u32 dw
 	MSocket::sockaddr_in Addr;
 	if (MNetLink::MakeSockAddr(pszIP, nPort, &Addr) == false)
 		return false;
+	{
+		static std::atomic<int> Logged{ 0 };
+		if (Logged < 4) { ++Logged; MLog("UDP: queued %d bytes for %s:%d\n", int(dwPacketSize), pszIP, nPort); }
+	}
 
 	MSendQueueItem* pSendItem = new MSendQueueItem;
 	pSendItem->dwIP = Addr.sin_addr.S_un.S_addr;
@@ -492,6 +521,19 @@ bool MSocketThread::SendPacket(const T& DestAddr, const void* Data, size_t DataS
 		0,
 		reinterpret_cast<const MSocket::sockaddr*>(&DestAddr),
 		sizeof(DestAddr));
+
+	{
+		// Always-on, short: whether datagrams actually leave and arrive is the first thing to know when the
+		// Locator list stays empty.
+		static std::atomic<int> Logged{ 0 };
+		if (Logged < 6) {
+			++Logged;
+			const auto* Ip = reinterpret_cast<const unsigned char*>(&reinterpret_cast<const MSocket::sockaddr_in*>(&DestAddr)->sin_addr);
+			MLog("UDP: sendto %d bytes -> %d.%d.%d.%d:%d returned %d%s\n", int(DataSize), Ip[0], Ip[1], Ip[2], Ip[3],
+				int(MSocket::ntohs(reinterpret_cast<const MSocket::sockaddr_in*>(&DestAddr)->sin_port)),
+				int(SendToResult), SendToResult == MSocket::SocketError ? " (error)" : "");
+		}
+	}
 
 	if (SendToResult == MSocket::SocketError)
 	{
@@ -651,6 +693,11 @@ bool MSocketThread::Recv()
 		}
 
 		if (nRecv <= 0) break;
+
+		{
+			static std::atomic<int> Logged{ 0 };
+			if (Logged < 6) { ++Logged; MLog("UDP: received %d bytes\n", int(nRecv)); }
+		}
 
 		if (m_fnCustomRecvCallback &&
 			OnCustomRecv(AddrFrom.sin_addr.S_un.S_addr, AddrFrom.sin_port, RecvBuf, nRecv) == true) {

@@ -27,8 +27,10 @@ private:
 
 #include <mutex>
 
+// Win32 CRITICAL_SECTIONs are recursive and the game code relies on that (e.g. MClient takes its recv lock,
+// then posting the login command takes it again), so this must be a recursive mutex.
 class MCriticalSection {
-	std::mutex mutex;
+	std::recursive_mutex mutex;
 
 public:
 	void lock() { mutex.lock(); }
@@ -59,8 +61,14 @@ public:
 	MSignalEvent(const MSignalEvent&) = delete;
 	const MSignalEvent& operator=(const MSignalEvent&) = delete;
 	// Movable
+#ifdef _WIN32
 	MSignalEvent(MSignalEvent&&) = default;
 	MSignalEvent& operator=(MSignalEvent&&) = default;
+#else
+	// A defaulted move would leave the source holding the same descriptors, which it then closes a second time.
+	MSignalEvent(MSignalEvent&& o) noexcept { Steal(o); }
+	MSignalEvent& operator=(MSignalEvent&& o) noexcept { if (this != &o) { Release(); Steal(o); } return *this; }
+#endif
 
 	~MSignalEvent();
 
@@ -74,10 +82,23 @@ public:
 	HandleType EventHandle;
 
 #ifndef _WIN32
+private:
+	void Steal(MSignalEvent& o) noexcept {
+		EventHandle = o.EventHandle; Events = o.Events; SetEvents = o.SetEvents; ReadyForWriting = o.ReadyForWriting;
+#ifdef __APPLE__
+		WriteHandle = o.WriteHandle; o.WriteHandle = -1;
+#endif
+		o.EventHandle = -1;
+	}
+	void Release() noexcept;
+public:
 	enum { Connect = 1 << 0, Read = 1 << 1, Write = 1 << 2, Close = 1 << 3 };
 	u32 Events = Read;
 	u32 SetEvents = 0;
 	bool ReadyForWriting = false;
+#ifdef __APPLE__
+	int WriteHandle = -1; // macOS has no eventfd: a pipe is used (EventHandle is the read end)
+#endif
 #endif
 };
 

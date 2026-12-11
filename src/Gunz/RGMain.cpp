@@ -14,7 +14,7 @@
 #include <cstdint>
 #include "MeshManager.h"
 #include "hsv.h"
-#include "DxErr.h"
+#include "RGfx.h"
 #include "defer.h"
 #include "RS2.h"
 #include "ZMyBotCharacter.h"
@@ -56,15 +56,15 @@ void RGMain::OnCreateDevice()
 
 void RGMain::OnDrawGame()
 {
-	RSetTransform(D3DTS_WORLD, IdentityMatrix());
-	RGetDevice()->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
-	RGetDevice()->SetRenderState(D3DRS_LIGHTING, FALSE);
-	RGetDevice()->SetFVF(D3DFVF_XYZ | D3DFVF_DIFFUSE);
-	RGetDevice()->SetRenderState(D3DRS_ZENABLE, TRUE);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_DIFFUSE);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
+	RSetTransform(RGTS_WORLD, IdentityMatrix());
+	RGetDevice()->SetRenderState(RGRS_ALPHABLENDENABLE, FALSE);
+	RGetDevice()->SetRenderState(RGRS_LIGHTING, FALSE);
+	RGetDevice()->SetFVF(RGFVF_XYZ | RGFVF_DIFFUSE);
+	RGetDevice()->SetRenderState(RGRS_ZENABLE, TRUE);
+	RGetDevice()->SetTextureStageState(0, RGTSS_COLOROP, RGTOP_SELECTARG1);
+	RGetDevice()->SetTextureStageState(0, RGTSS_COLORARG1, RGTA_DIFFUSE);
+	RGetDevice()->SetTextureStageState(0, RGTSS_ALPHAOP, RGTOP_SELECTARG1);
+	RGetDevice()->SetTextureStageState(0, RGTSS_ALPHAARG1, RGTA_DIFFUSE);
 
 	for (auto&& Line : Lines)
 	{
@@ -110,13 +110,13 @@ void RGMain::Resize(int w, int h)
 	GetChat().Resize(w, h);
 }
 
-HRESULT GenerateTexture(IDirect3DDevice9 *pD3Ddev, IDirect3DTexture9 **ppD3Dtex, DWORD colour32){
-	if (pD3Ddev->CreateTexture(8, 8, 1, 0, D3DFMT_A4R4G4B4, D3DPOOL_MANAGED, ppD3Dtex, NULL))
+HRESULT GenerateTexture(RGDevice *pD3Ddev, RGTexture **ppD3Dtex, DWORD colour32){
+	if (pD3Ddev->CreateTexture(8, 8, 1, 0, RGFMT_A4R4G4B4, RGPOOL_MANAGED, ppD3Dtex, NULL))
 		return E_FAIL;
 
 	WORD colour16 = ((WORD)((colour32 >> 28) & 0xF) << 12) | (WORD)(((colour32 >> 20) & 0xF) << 8) | (WORD)(((colour32 >> 12) & 0xF) << 4) | (WORD)(((colour32 >> 4) & 0xF) << 0);
 
-	D3DLOCKED_RECT d3dlr;
+	RGLockedRect d3dlr;
 	(*ppD3Dtex)->LockRect(0, &d3dlr, 0, 0);
 	WORD *pDst16 = (WORD*)d3dlr.pBits;
 
@@ -455,7 +455,7 @@ void RGMain::DrawReplayInfo(MDrawContext* pDC, MWidget* Widget) const
 		va_list args;
 
 		va_start(args, Format);
-		int ret = _vsnprintf_s(buf, sizeof(buf) - 1, Format, args);
+		int ret = vsnprintf(buf, sizeof(buf) - 1, Format, args);
 		va_end(args);
 
 		pDC->Text(Offset.x, Offset.y, buf);

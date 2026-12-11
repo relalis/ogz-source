@@ -16,11 +16,20 @@
 #include "RMeshMgr.h"
 #include <crtdbg.h>
 #include "MDebug.h"
-#include "DxErr.h"
+#include "RGfx.h"
 #include "RGMain.h"
 #include "RBspObject.h"
 #include "hsv.h"
 #include "Config.h"
+
+// Replacement for D3DXCOLOR (ARGB DWORD -> float components)
+struct ZXColor
+{
+	float r, g, b, a;
+	ZXColor(DWORD c) :
+		r(((c >> 16) & 0xff) / 255.f), g(((c >> 8) & 0xff) / 255.f),
+		b((c & 0xff) / 255.f), a(((c >> 24) & 0xff) / 255.f) {}
+};
 
 #ifndef _PUBLISH
 class ZEffectValidator : public std::set<ZEffect*> 
@@ -187,7 +196,7 @@ public:
 	// since the ones in the memory pool expect to be allocating space for instances
 	// of the parent class's type, not of this type, which is larger.
 	static void* operator new(size_t size){ return ::operator new(size); }
-	static void  operator delete(void* ptr, size_t size) { ::operator delete(ptr, size); }
+	static void  operator delete(void* ptr, size_t) { ::operator delete(ptr); }
 };
 
 template <typename T, typename T2, typename... ArgsType>
@@ -721,9 +730,9 @@ void ZEffectManager::CheckWaterSkip(int mode,float height)
 void ZEffectManager::Draw(u32 nTime,int mode,float height)
 {
 	// TODO: Remove
-	IDirect3DStateBlock9* pStateBlock = NULL;
-	HRESULT hr = RGetDevice()->CreateStateBlock(D3DSBT_PIXELSTATE, &pStateBlock);
-	if (hr!=D3D_OK) {
+	RGStateBlock* pStateBlock = NULL;
+	HRESULT hr = RGetDevice()->CreateStateBlock(RGSBT_PIXELSTATE, &pStateBlock);
+	if (hr!=RG_OK) {
 		static int nErrorLogCount = 0;
 		if(nErrorLogCount<100) {
 			mlog("CreateStateBlock failed : %s",DXGetErrorString(hr));
@@ -774,44 +783,44 @@ void ZEffectManager::Draw(u32 nTime,int mode,float height)
 	for(int d=0; d<ZEDM_COUNT; d++) {
 
 		if(d==ZEDM_NONE) {
-			RGetDevice()->SetRenderState(D3DRS_ALPHATESTENABLE,	FALSE);
-			RGetDevice()->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+			RGetDevice()->SetRenderState(RGRS_ALPHATESTENABLE,	FALSE);
+			RGetDevice()->SetRenderState(RGRS_ALPHABLENDENABLE, FALSE);
 		}
 		else if(d==ZEDM_ALPHAMAP) {
-			RGetDevice()->SetRenderState(D3DRS_ALPHAREF, (DWORD)0x00000000);
-			RGetDevice()->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_NOTEQUAL );
-			RGetDevice()->SetRenderState(D3DRS_ALPHATESTENABLE,	TRUE);
+			RGetDevice()->SetRenderState(RGRS_ALPHAREF, (DWORD)0x00000000);
+			RGetDevice()->SetRenderState(RGRS_ALPHAFUNC, RGCMP_NOTEQUAL );
+			RGetDevice()->SetRenderState(RGRS_ALPHATESTENABLE,	TRUE);
 
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_COLORARG1 , D3DTA_TEXTURE );
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_COLOROP	, D3DTOP_SELECTARG1 );
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAARG1 , D3DTA_TEXTURE );
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAARG2 , D3DTA_TFACTOR );
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAOP , D3DTOP_MODULATE );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_COLORARG1 , RGTA_TEXTURE );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_COLOROP	, RGTOP_SELECTARG1 );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAARG1 , RGTA_TEXTURE );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAARG2 , RGTA_TFACTOR );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAOP , RGTOP_MODULATE );
 
-			RGetDevice()->SetSamplerState( 0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP );
-			RGetDevice()->SetSamplerState( 0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP );
+			RGetDevice()->SetSamplerState( 0, RGSAMP_ADDRESSU, RGTADDRESS_CLAMP );
+			RGetDevice()->SetSamplerState( 0, RGSAMP_ADDRESSV, RGTADDRESS_CLAMP );
 
-			RGetDevice()->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
-			RGetDevice()->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-			RGetDevice()->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+			RGetDevice()->SetRenderState(RGRS_ALPHABLENDENABLE, TRUE);
+			RGetDevice()->SetRenderState(RGRS_SRCBLEND, RGBLEND_SRCALPHA);
+			RGetDevice()->SetRenderState(RGRS_DESTBLEND, RGBLEND_INVSRCALPHA);
 
-			RGetDevice()->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+			RGetDevice()->SetRenderState(RGRS_ZWRITEENABLE, FALSE);
 		}
 		else if(d==ZEDM_ADD) {
-			RGetDevice()->SetRenderState(D3DRS_ALPHATESTENABLE,	TRUE);
-			RGetDevice()->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+			RGetDevice()->SetRenderState(RGRS_ALPHATESTENABLE,	TRUE);
+			RGetDevice()->SetRenderState(RGRS_ZWRITEENABLE, FALSE);
 
-			RGetDevice()->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
-			RGetDevice()->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
-			RGetDevice()->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+			RGetDevice()->SetRenderState(RGRS_ALPHABLENDENABLE, TRUE);
+			RGetDevice()->SetRenderState(RGRS_SRCBLEND, RGBLEND_ONE);
+			RGetDevice()->SetRenderState(RGRS_DESTBLEND, RGBLEND_ONE);
 
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_COLORARG1 , D3DTA_TEXTURE );
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_COLOROP	, D3DTOP_SELECTARG1 );
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAARG1 , D3DTA_TEXTURE );
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAOP	, D3DTOP_SELECTARG1 );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_COLORARG1 , RGTA_TEXTURE );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_COLOROP	, RGTOP_SELECTARG1 );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAARG1 , RGTA_TEXTURE );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAOP	, RGTOP_SELECTARG1 );
 
-			RGetDevice()->SetSamplerState( 0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP );
-			RGetDevice()->SetSamplerState( 0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP );
+			RGetDevice()->SetSamplerState( 0, RGSAMP_ADDRESSU, RGTADDRESS_CLAMP );
+			RGetDevice()->SetSamplerState( 0, RGSAMP_ADDRESSV, RGTADDRESS_CLAMP );
 
 		}
 		else{
@@ -873,23 +882,23 @@ void ZEffectManager::Draw(u32 nTime,int mode,float height)
 
 void ZEffectManager::Draw(u32 nTime)
 {
-	LPDIRECT3DDEVICE9 pDevice = RGetDevice();
+	RGDevice* pDevice = RGetDevice();
 
 	// TODO: Remove
-	IDirect3DStateBlock9* pStateBlock = NULL;
-	RGetDevice()->CreateStateBlock(D3DSBT_PIXELSTATE, &pStateBlock);
+	RGStateBlock* pStateBlock = NULL;
+	RGetDevice()->CreateStateBlock(RGSBT_PIXELSTATE, &pStateBlock);
 	if(pStateBlock)	pStateBlock->Capture();
 
 	m_ShadowList.Draw();
 
-	pDevice->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-	pDevice->SetTextureStageState( 0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-	pDevice->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE );
-	pDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE );
-	pDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE );
-	pDevice->SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_MODULATE );
-	pDevice->SetTextureStageState( 1, D3DTSS_COLOROP,	D3DTOP_DISABLE );
-	pDevice->SetTextureStageState( 1, D3DTSS_ALPHAOP,   D3DTOP_DISABLE );
+	pDevice->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_TEXTURE );
+	pDevice->SetTextureStageState( 0, RGTSS_COLORARG2, RGTA_DIFFUSE);
+	pDevice->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_MODULATE );
+	pDevice->SetTextureStageState( 0, RGTSS_ALPHAARG1, RGTA_TEXTURE );
+	pDevice->SetTextureStageState( 0, RGTSS_ALPHAARG2, RGTA_DIFFUSE );
+	pDevice->SetTextureStageState( 0, RGTSS_ALPHAOP,   RGTOP_MODULATE );
+	pDevice->SetTextureStageState( 1, RGTSS_COLOROP,	RGTOP_DISABLE );
+	pDevice->SetTextureStageState( 1, RGTSS_ALPHAOP,   RGTOP_DISABLE );
 
 	rvector camera_pos = RealSpace2::RCameraPosition;
 	rvector t_vec;
@@ -932,44 +941,44 @@ void ZEffectManager::Draw(u32 nTime)
 	for(int d=0; d<ZEDM_COUNT; d++) {
 
 		if(d==ZEDM_NONE) {
-			RGetDevice()->SetRenderState(D3DRS_ALPHATESTENABLE,	FALSE);
-			RGetDevice()->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+			RGetDevice()->SetRenderState(RGRS_ALPHATESTENABLE,	FALSE);
+			RGetDevice()->SetRenderState(RGRS_ALPHABLENDENABLE, FALSE);
 		}
 		else if(d==ZEDM_ALPHAMAP) {
-			RGetDevice()->SetRenderState(D3DRS_ALPHAREF, (DWORD)0x00000000);
-			RGetDevice()->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_NOTEQUAL );
-			RGetDevice()->SetRenderState(D3DRS_ALPHATESTENABLE,	TRUE);
+			RGetDevice()->SetRenderState(RGRS_ALPHAREF, (DWORD)0x00000000);
+			RGetDevice()->SetRenderState(RGRS_ALPHAFUNC, RGCMP_NOTEQUAL );
+			RGetDevice()->SetRenderState(RGRS_ALPHATESTENABLE,	TRUE);
 
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_COLORARG1 , D3DTA_TEXTURE );
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_COLOROP	, D3DTOP_SELECTARG1 );
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAARG1 , D3DTA_TEXTURE );
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAARG2 , D3DTA_TFACTOR );
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAOP , D3DTOP_MODULATE );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_COLORARG1 , RGTA_TEXTURE );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_COLOROP	, RGTOP_SELECTARG1 );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAARG1 , RGTA_TEXTURE );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAARG2 , RGTA_TFACTOR );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAOP , RGTOP_MODULATE );
 
-			RGetDevice()->SetSamplerState( 0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP );
-			RGetDevice()->SetSamplerState( 0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP );
+			RGetDevice()->SetSamplerState( 0, RGSAMP_ADDRESSU, RGTADDRESS_CLAMP );
+			RGetDevice()->SetSamplerState( 0, RGSAMP_ADDRESSV, RGTADDRESS_CLAMP );
 
-			RGetDevice()->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
-			RGetDevice()->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-			RGetDevice()->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+			RGetDevice()->SetRenderState(RGRS_ALPHABLENDENABLE, TRUE);
+			RGetDevice()->SetRenderState(RGRS_SRCBLEND, RGBLEND_SRCALPHA);
+			RGetDevice()->SetRenderState(RGRS_DESTBLEND, RGBLEND_INVSRCALPHA);
 
-			RGetDevice()->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+			RGetDevice()->SetRenderState(RGRS_ZWRITEENABLE, FALSE);
 		}
 		else if(d==ZEDM_ADD) {
-			RGetDevice()->SetRenderState(D3DRS_ALPHATESTENABLE,	TRUE);
-			RGetDevice()->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+			RGetDevice()->SetRenderState(RGRS_ALPHATESTENABLE,	TRUE);
+			RGetDevice()->SetRenderState(RGRS_ZWRITEENABLE, FALSE);
 
-			RGetDevice()->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
-			RGetDevice()->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
-			RGetDevice()->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+			RGetDevice()->SetRenderState(RGRS_ALPHABLENDENABLE, TRUE);
+			RGetDevice()->SetRenderState(RGRS_SRCBLEND, RGBLEND_ONE);
+			RGetDevice()->SetRenderState(RGRS_DESTBLEND, RGBLEND_ONE);
 
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_COLORARG1 , D3DTA_TEXTURE );
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_COLOROP	, D3DTOP_SELECTARG1 );
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAARG1 , D3DTA_TEXTURE );
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAOP	, D3DTOP_SELECTARG1 );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_COLORARG1 , RGTA_TEXTURE );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_COLOROP	, RGTOP_SELECTARG1 );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAARG1 , RGTA_TEXTURE );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAOP	, RGTOP_SELECTARG1 );
 
-			RGetDevice()->SetSamplerState( 0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP );
-			RGetDevice()->SetSamplerState( 0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP );
+			RGetDevice()->SetSamplerState( 0, RGSAMP_ADDRESSU, RGTADDRESS_CLAMP );
+			RGetDevice()->SetSamplerState( 0, RGSAMP_ADDRESSV, RGTADDRESS_CLAMP );
 
 		}
 		else{
@@ -1914,8 +1923,8 @@ void ZEffectManager::AddMapSmokeSTEffect(const rvector& Target, const rvector& d
 
 	if(scolor!=0x01010101) {
 
-		D3DXCOLOR src_color(tcolor);
-		D3DXCOLOR dest_color(scolor);
+		ZXColor src_color(tcolor);
+		ZXColor dest_color(scolor);
 
 		float r = src_color.r * dest_color.r;
 		float g = src_color.g * dest_color.g;
@@ -1923,7 +1932,7 @@ void ZEffectManager::AddMapSmokeSTEffect(const rvector& Target, const rvector& d
 
 #define CLIP_COLOR(c) min(max(c,0.f),1.f)
 
-		tcolor=D3DCOLOR_COLORVALUE( CLIP_COLOR(r),CLIP_COLOR(g),CLIP_COLOR(b),0.f);
+		tcolor=RGCOLOR_COLORVALUE( CLIP_COLOR(r),CLIP_COLOR(g),CLIP_COLOR(b),0.f);
 	}
 
 	ZEFFECTBILLBOARDITEM* pBItem =
@@ -1958,8 +1967,8 @@ void ZEffectManager::AddMapSmokeTSEffect(const rvector& Target,const rvector& di
 
 	if(scolor!=0x01010101) {
 
-		D3DXCOLOR src_color(tcolor);
-		D3DXCOLOR dest_color(scolor);
+		ZXColor src_color(tcolor);
+		ZXColor dest_color(scolor);
 
 		float r = src_color.r * dest_color.r;
 		float g = src_color.g * dest_color.g;
@@ -1967,7 +1976,7 @@ void ZEffectManager::AddMapSmokeTSEffect(const rvector& Target,const rvector& di
 
 #define CLIP_COLOR(c) min(max(c,0.f),1.f)
 
-		tcolor=D3DCOLOR_COLORVALUE( CLIP_COLOR(r),CLIP_COLOR(g),CLIP_COLOR(b),0.f);
+		tcolor=RGCOLOR_COLORVALUE( CLIP_COLOR(r),CLIP_COLOR(g),CLIP_COLOR(b),0.f);
 	}
 
 	m_BillboardLists[4].Add(Target,dir,_Acc, fStartScale, fEndScale, fLife ,tcolor,true);
@@ -1993,8 +2002,8 @@ void ZEffectManager::AddMapSmokeSSEffect(const rvector& Target, const rvector& d
 
 	if(scolor!=0x01010101) {
 		
-		D3DXCOLOR src_color(tcolor);
-		D3DXCOLOR dest_color(scolor);
+		ZXColor src_color(tcolor);
+		ZXColor dest_color(scolor);
 
 		float r = src_color.r * dest_color.r;
 		float g = src_color.g * dest_color.g;
@@ -2002,7 +2011,7 @@ void ZEffectManager::AddMapSmokeSSEffect(const rvector& Target, const rvector& d
 
 #define CLIP_COLOR(c) min(max(c,0.f),1.f)
 
-		tcolor=D3DCOLOR_COLORVALUE( CLIP_COLOR(r),CLIP_COLOR(g),CLIP_COLOR(b),0.f);
+		tcolor=RGCOLOR_COLORVALUE( CLIP_COLOR(r),CLIP_COLOR(g),CLIP_COLOR(b),0.f);
 	}
 
 	m_BillboardLists[4].Add(Target,dir,_Acc, fStartScale, fEndScale, fLife ,tcolor,false);
@@ -2568,11 +2577,11 @@ void ZEffectManager::AddChatIcon(ZObject* pObj)
 					if( pObj->m_pVMesh ) {
 						m_Pos = pObj->GetVisualMesh()->GetHeadPosition()+rvector(0,0,60);
 
-						RGetDevice()->SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+						RGetDevice()->SetRenderState(RGRS_ZWRITEENABLE, TRUE);
 
 						ZEffectAniMesh::Draw(nTime);
 
-						RGetDevice()->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+						RGetDevice()->SetRenderState(RGRS_ZWRITEENABLE, FALSE);
 
 						return true;
 					}

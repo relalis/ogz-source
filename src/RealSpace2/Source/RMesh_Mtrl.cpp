@@ -45,9 +45,9 @@ void RMesh::SetMtrlUvAni_ON()
 		mat._31 = add_t * m_pVisualMesh->m_fUAniValue;
 		mat._32 = add_t * m_pVisualMesh->m_fVAniValue;
 
-		RGetDevice()->SetTransform( D3DTS_TEXTURE0, static_cast<const D3DMATRIX*>(mat));
-		RGetDevice()->SetTextureStageState( 0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2 ); 
-		RGetDevice()->SetTextureStageState( 0, D3DTSS_TEXCOORDINDEX, 0 );
+		RGetDevice()->SetTransform( RGTS_TEXTURE0, static_cast<const RGMatrix*>(mat));
+		RGetDevice()->SetTextureStageState( 0, RGTSS_TEXTURETRANSFORMFLAGS, RGTTFF_COUNT2 ); 
+		RGetDevice()->SetTextureStageState( 0, RGTSS_TEXCOORDINDEX, 0 );
 	}
 }
 
@@ -55,7 +55,7 @@ void RMesh::SetMtrlUvAni_OFF()
 {
 	if( m_pVisualMesh && m_pVisualMesh->m_bUVAni) {//off
 
-		RGetDevice()->SetTextureStageState( 0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE );
+		RGetDevice()->SetTextureStageState( 0, RGTSS_TEXTURETRANSFORMFLAGS, RGTTFF_DISABLE );
 
 	}
 }
@@ -63,36 +63,36 @@ void RMesh::SetMtrlUvAni_OFF()
 
 void RMesh::SetShaderDiffuseMap_OFF()
 {
-	RGetDevice()->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+	RGetDevice()->SetRenderState(RGRS_ALPHABLENDENABLE, FALSE);
 }
 
 void RMesh::SetShaderAlphaMap_OFF()
 {
-	RGetDevice()->SetRenderState( D3DRS_ALPHABLENDENABLE, FALSE );
-	RGetDevice()->SetRenderState( D3DRS_ALPHATESTENABLE,  FALSE );
+	RGetDevice()->SetRenderState( RGRS_ALPHABLENDENABLE, FALSE );
+	RGetDevice()->SetRenderState( RGRS_ALPHATESTENABLE,  FALSE );
 
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_COLOROP, D3DTOP_MODULATE );
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAOP, D3DTOP_MODULATE );
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_COLORARG2, D3DTA_DIFFUSE );
+	RGetDevice()->SetTextureStageState( 0, RGTSS_COLOROP, RGTOP_MODULATE );
+	RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAOP, RGTOP_MODULATE );
+	RGetDevice()->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_TEXTURE );
+	RGetDevice()->SetTextureStageState( 0, RGTSS_COLORARG2, RGTA_DIFFUSE );
 
-	RGetDevice()->SetTextureStageState( 1, D3DTSS_COLOROP, D3DTOP_DISABLE );
-	RGetDevice()->SetTextureStageState( 1, D3DTSS_ALPHAOP, D3DTOP_DISABLE );
+	RGetDevice()->SetTextureStageState( 1, RGTSS_COLOROP, RGTOP_DISABLE );
+	RGetDevice()->SetTextureStageState( 1, RGTSS_ALPHAOP, RGTOP_DISABLE );
 
-	RGetDevice()->SetRenderState( D3DRS_TEXTUREFACTOR, D3DCOLOR_COLORVALUE(1.f,1.f,1.f,1.f));
+	RGetDevice()->SetRenderState( RGRS_TEXTUREFACTOR, RGCOLOR_COLORVALUE(1.f,1.f,1.f,1.f));
 }
 
 void RMesh::SetShaderAdditiveMap_OFF()
 {
-	LPDIRECT3DDEVICE9 dev = RGetDevice();
+	RGDevice* dev = RGetDevice();
 
-	dev->SetRenderState( D3DRS_ALPHABLENDENABLE, FALSE );
-	dev->SetRenderState( D3DRS_ALPHATESTENABLE,  FALSE );
-	dev->SetRenderState( D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA );
-	dev->SetRenderState( D3DRS_ZWRITEENABLE, TRUE);
+	dev->SetRenderState( RGRS_ALPHABLENDENABLE, FALSE );
+	dev->SetRenderState( RGRS_ALPHATESTENABLE,  FALSE );
+	dev->SetRenderState( RGRS_DESTBLEND, RGBLEND_INVSRCALPHA );
+	dev->SetRenderState( RGRS_ZWRITEENABLE, TRUE);
 
 	if(RGetFog())
-		dev->SetRenderState( D3DRS_FOGENABLE, TRUE );
+		dev->SetRenderState( RGRS_FOGENABLE, TRUE );
 }
 
 void RMesh::SetShaderNormalMap_OFF()
@@ -102,137 +102,137 @@ void RMesh::SetShaderNormalMap_OFF()
 
 void RMesh::SetShaderAlphaTestMap_OFF()
 {
-	LPDIRECT3DDEVICE9 dev = RGetDevice();
-	dev->SetRenderState( D3DRS_ALPHATESTENABLE, FALSE );
+	RGDevice* dev = RGetDevice();
+	dev->SetRenderState( RGRS_ALPHATESTENABLE, FALSE );
 }
 
 void RMesh::SetShaderDiffuseMap(RMtrl* pMtrl,DWORD color)
 {
-	LPDIRECT3DDEVICE9 dev = RGetDevice();
+	RGDevice* dev = RGetDevice();
 
-	dev->SetRenderState( D3DRS_ALPHATESTENABLE, FALSE );
+	dev->SetRenderState( RGRS_ALPHATESTENABLE, FALSE );
 
-	dev->SetRenderState( D3DRS_ALPHABLENDENABLE,   FALSE );
-	dev->SetRenderState( D3DRS_SRCBLEND,  D3DBLEND_SRCALPHA );
-	dev->SetRenderState( D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA );
+	dev->SetRenderState( RGRS_ALPHABLENDENABLE,   FALSE );
+	dev->SetRenderState( RGRS_SRCBLEND,  RGBLEND_SRCALPHA );
+	dev->SetRenderState( RGRS_DESTBLEND, RGBLEND_INVSRCALPHA );
 
 	if(color == 0x0000ff00) {
 
-		dev->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-		dev->SetTextureStageState( 0, D3DTSS_COLORARG2, D3DTA_DIFFUSE );
-		dev->SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_SELECTARG1 );
-		dev->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE );
+		dev->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_TEXTURE );
+		dev->SetTextureStageState( 0, RGTSS_COLORARG2, RGTA_DIFFUSE );
+		dev->SetTextureStageState( 0, RGTSS_ALPHAOP,   RGTOP_SELECTARG1 );
+		dev->SetTextureStageState( 0, RGTSS_ALPHAARG1, RGTA_TEXTURE );
 
 		if( m_LitVertexModel || GetToolMesh()) 
-			dev->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE );
+			dev->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_MODULATE );
 		else {
-			dev->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE2X );
+			dev->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_MODULATE2X );
 		}
 	}
 	else {
 
-		dev->SetRenderState( D3DRS_TEXTUREFACTOR, color);
+		dev->SetRenderState( RGRS_TEXTUREFACTOR, color);
 
-		dev->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_BLENDTEXTUREALPHA );
-		dev->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-		dev->SetTextureStageState( 0, D3DTSS_COLORARG2, D3DTA_TFACTOR );
-		dev->SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_SELECTARG1 );
-		dev->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE );
+		dev->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_BLENDTEXTUREALPHA );
+		dev->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_TEXTURE );
+		dev->SetTextureStageState( 0, RGTSS_COLORARG2, RGTA_TFACTOR );
+		dev->SetTextureStageState( 0, RGTSS_ALPHAOP,   RGTOP_SELECTARG1 );
+		dev->SetTextureStageState( 0, RGTSS_ALPHAARG1, RGTA_TEXTURE );
 
-		dev->SetTextureStageState( 1, D3DTSS_COLORARG1, D3DTA_DIFFUSE );
-		dev->SetTextureStageState( 1, D3DTSS_COLORARG2, D3DTA_CURRENT );
-		dev->SetTextureStageState( 1, D3DTSS_ALPHAOP,   D3DTOP_DISABLE );
+		dev->SetTextureStageState( 1, RGTSS_COLORARG1, RGTA_DIFFUSE );
+		dev->SetTextureStageState( 1, RGTSS_COLORARG2, RGTA_CURRENT );
+		dev->SetTextureStageState( 1, RGTSS_ALPHAOP,   RGTOP_DISABLE );
 
 		if( m_LitVertexModel || GetToolMesh()) 
-			dev->SetTextureStageState( 1, D3DTSS_COLOROP,   D3DTOP_MODULATE );
+			dev->SetTextureStageState( 1, RGTSS_COLOROP,   RGTOP_MODULATE );
 		else {
-			dev->SetTextureStageState( 1, D3DTSS_COLOROP,   D3DTOP_MODULATE2X );
+			dev->SetTextureStageState( 1, RGTSS_COLOROP,   RGTOP_MODULATE2X );
 		}
 	}
 }
 
 void RMesh::SetShaderAlphaTestMap(int value,float fVis)
 {
-	LPDIRECT3DDEVICE9 dev = RGetDevice();
+	RGDevice* dev = RGetDevice();
 
 	BYTE _ref = (BYTE)value;
 
 	if(fVis == 1.f) {
-		dev->SetRenderState( D3DRS_ALPHABLENDENABLE, FALSE );
+		dev->SetRenderState( RGRS_ALPHABLENDENABLE, FALSE );
 	}
 	else {
 
-		dev->SetRenderState( D3DRS_ALPHABLENDENABLE, TRUE );
-		dev->SetRenderState( D3DRS_SRCBLEND,  D3DBLEND_SRCALPHA );
-		dev->SetRenderState( D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA );
+		dev->SetRenderState( RGRS_ALPHABLENDENABLE, TRUE );
+		dev->SetRenderState( RGRS_SRCBLEND,  RGBLEND_SRCALPHA );
+		dev->SetRenderState( RGRS_DESTBLEND, RGBLEND_INVSRCALPHA );
 	}
 
-	dev->SetRenderState( D3DRS_ALPHATESTENABLE, TRUE );
-	dev->SetRenderState( D3DRS_ALPHAREF, _ref );
+	dev->SetRenderState( RGRS_ALPHATESTENABLE, TRUE );
+	dev->SetRenderState( RGRS_ALPHAREF, _ref );
 
-	dev->SetRenderState( D3DRS_ALPHAFUNC, D3DCMP_GREATEREQUAL );
+	dev->SetRenderState( RGRS_ALPHAFUNC, RGCMP_GREATEREQUAL );
 
 	if(m_isNPCMesh || m_isCharacterMesh && !GetToolMesh())
-		dev->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE2X );
+		dev->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_MODULATE2X );
 	else
-		dev->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE );
+		dev->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_MODULATE );
 
-	dev->SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_MODULATE );
+	dev->SetTextureStageState( 0, RGTSS_ALPHAOP,   RGTOP_MODULATE );
 }
 
 void RMesh::SetShaderAlphaMap()
 {
-	LPDIRECT3DDEVICE9 dev = RGetDevice();
+	RGDevice* dev = RGetDevice();
 
-	dev->SetRenderState( D3DRS_ALPHABLENDENABLE, TRUE );
-	dev->SetRenderState( D3DRS_SRCBLEND,  D3DBLEND_SRCALPHA );
-	dev->SetRenderState( D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA );
+	dev->SetRenderState( RGRS_ALPHABLENDENABLE, TRUE );
+	dev->SetRenderState( RGRS_SRCBLEND,  RGBLEND_SRCALPHA );
+	dev->SetRenderState( RGRS_DESTBLEND, RGBLEND_INVSRCALPHA );
 
-	dev->SetRenderState( D3DRS_ALPHATESTENABLE, TRUE );
-	dev->SetRenderState( D3DRS_ALPHAREF, 0x04 );
-	dev->SetRenderState( D3DRS_ALPHAFUNC, D3DCMP_GREATEREQUAL );
+	dev->SetRenderState( RGRS_ALPHATESTENABLE, TRUE );
+	dev->SetRenderState( RGRS_ALPHAREF, 0x04 );
+	dev->SetRenderState( RGRS_ALPHAFUNC, RGCMP_GREATEREQUAL );
 
 	if(m_isNPCMesh || m_isCharacterMesh && !GetToolMesh())
-		dev->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE2X );
+		dev->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_MODULATE2X );
 	else
-		dev->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE );
+		dev->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_MODULATE );
 
-	dev->SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_MODULATE );
+	dev->SetTextureStageState( 0, RGTSS_ALPHAOP,   RGTOP_MODULATE );
 }
 
 void RMesh::SetShaderAdditiveMap()
 {
-	LPDIRECT3DDEVICE9 dev = RGetDevice();
+	RGDevice* dev = RGetDevice();
 
-	dev->SetRenderState( D3DRS_ALPHABLENDENABLE, TRUE);
-	dev->SetRenderState( D3DRS_SRCBLEND,  D3DBLEND_SRCALPHA);
-	dev->SetRenderState( D3DRS_DESTBLEND, D3DBLEND_ONE);
-	dev->SetRenderState( D3DRS_ZWRITEENABLE, FALSE);
+	dev->SetRenderState( RGRS_ALPHABLENDENABLE, TRUE);
+	dev->SetRenderState( RGRS_SRCBLEND,  RGBLEND_SRCALPHA);
+	dev->SetRenderState( RGRS_DESTBLEND, RGBLEND_ONE);
+	dev->SetRenderState( RGRS_ZWRITEENABLE, FALSE);
 
-	dev->SetRenderState( D3DRS_ALPHATESTENABLE,  TRUE );
-	dev->SetRenderState( D3DRS_ALPHAREF,         0x04 );
-	dev->SetRenderState( D3DRS_ALPHAFUNC,  D3DCMP_GREATEREQUAL );
+	dev->SetRenderState( RGRS_ALPHATESTENABLE,  TRUE );
+	dev->SetRenderState( RGRS_ALPHAREF,         0x04 );
+	dev->SetRenderState( RGRS_ALPHAFUNC,  RGCMP_GREATEREQUAL );
 
 	if(RGetFog())
-		dev->SetRenderState( D3DRS_FOGENABLE, FALSE );
+		dev->SetRenderState( RGRS_FOGENABLE, FALSE );
 
-	dev->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_SELECTARG1 );
-	dev->SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_SELECTARG2 );
+	dev->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_SELECTARG1 );
+	dev->SetTextureStageState( 0, RGTSS_ALPHAOP,   RGTOP_SELECTARG2 );
 		
 }
 
 void RMesh::SetShaderNormalMap()
 {
-	LPDIRECT3DDEVICE9 dev = RGetDevice();
+	RGDevice* dev = RGetDevice();
 
-	dev->SetRenderState( D3DRS_ALPHABLENDENABLE, FALSE);
+	dev->SetRenderState( RGRS_ALPHABLENDENABLE, FALSE);
 
 	if(m_isNPCMesh || m_isCharacterMesh && !GetToolMesh())
-		dev->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE2X );
+		dev->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_MODULATE2X );
 	else
-		dev->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE );
+		dev->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_MODULATE );
 
-	dev->SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_MODULATE );
+	dev->SetTextureStageState( 0, RGTSS_ALPHAOP,   RGTOP_MODULATE );
 }
 
 int RMesh::GetCharacterMtrlMode(RMtrl* pMtrl,float vis_alpha)
@@ -256,9 +256,9 @@ int RMesh::GetCharacterMtrlMode(RMtrl* pMtrl,float vis_alpha)
 
 void RMesh::SetCharacterMtrl_ON(RMtrl* pMtrl,RMeshNode* pMNode,float vis_alpha,DWORD color)
 {
-	LPDIRECT3DDEVICE9 dev = RGetDevice();
+	RGDevice* dev = RGetDevice();
 
-	D3DCOLORVALUE _color;
+	RGColorValue _color;
 
 	_color.r = 0.6f;
 	_color.g = 0.6f;
@@ -271,8 +271,8 @@ void RMesh::SetCharacterMtrl_ON(RMtrl* pMtrl,RMeshNode* pMNode,float vis_alpha,D
 
 	pMNode->SetMtrl(pMtrl,min(GetMeshNodeVis(pMNode),m_fVis) ,m_isNPCMesh ,_color);
 
-	dev->SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW );
-	dev->SetRenderState( D3DRS_ALPHABLENDENABLE, FALSE);
+	dev->SetRenderState(RGRS_CULLMODE, RGCULL_CCW );
+	dev->SetRenderState( RGRS_ALPHABLENDENABLE, FALSE);
 
 	if(pMtrl) {
 
@@ -281,29 +281,29 @@ void RMesh::SetCharacterMtrl_ON(RMtrl* pMtrl,RMeshNode* pMNode,float vis_alpha,D
 
 		vis_alpha = min(vis_alpha,m_fVis);
 
-		dev->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-		dev->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE );
+		dev->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_TEXTURE );
+		dev->SetTextureStageState( 0, RGTSS_ALPHAARG1, RGTA_TEXTURE );
 
 		if(m_LitVertexModel) {
-			DWORD _c  = D3DCOLOR_COLORVALUE(1.f,1.f,1.f,vis_alpha);
-			dev->SetRenderState( D3DRS_TEXTUREFACTOR, _c);
-			dev->SetTextureStageState( 0, D3DTSS_COLORARG2, D3DTA_DIFFUSE );
-			dev->SetTextureStageState( 0, D3DTSS_ALPHAARG2, D3DTA_TFACTOR );
+			DWORD _c  = RGCOLOR_COLORVALUE(1.f,1.f,1.f,vis_alpha);
+			dev->SetRenderState( RGRS_TEXTUREFACTOR, _c);
+			dev->SetTextureStageState( 0, RGTSS_COLORARG2, RGTA_DIFFUSE );
+			dev->SetTextureStageState( 0, RGTSS_ALPHAARG2, RGTA_TFACTOR );
 		}
 		else {
-			dev->SetTextureStageState( 0, D3DTSS_COLORARG2, D3DTA_DIFFUSE );
-			dev->SetTextureStageState( 0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE );
+			dev->SetTextureStageState( 0, RGTSS_COLORARG2, RGTA_DIFFUSE );
+			dev->SetTextureStageState( 0, RGTSS_ALPHAARG2, RGTA_DIFFUSE );
 		}
 
 		if( m_LitVertexModel || GetToolMesh() )
-			dev->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE);
+			dev->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_MODULATE);
 		else
-			dev->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE2X );
+			dev->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_MODULATE2X );
 
-		dev->SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_MODULATE);
+		dev->SetTextureStageState( 0, RGTSS_ALPHAOP,   RGTOP_MODULATE);
 
 		if(pMtrl->m_bTwoSided) {
-			dev->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+			dev->SetRenderState(RGRS_CULLMODE, RGCULL_NONE);
 		}
 		
 		if( pMtrl->m_bDiffuseMap ) {
@@ -332,13 +332,13 @@ void RMesh::SetCharacterMtrl_ON(RMtrl* pMtrl,RMeshNode* pMNode,float vis_alpha,D
 	if( m_nSpRenderMode==1 )
 	{
 		dev->SetTexture( 0, NULL);
-		dev->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ZERO); 
-		dev->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
-		dev->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+		dev->SetRenderState(RGRS_SRCBLEND, RGBLEND_ZERO); 
+		dev->SetRenderState(RGRS_DESTBLEND, RGBLEND_ONE);
+		dev->SetRenderState(RGRS_ZFUNC, RGCMP_LESSEQUAL);
 	}
 	else if( m_nSpRenderMode==2 )
 	{
-		dev->SetRenderState(D3DRS_ZFUNC, D3DCMP_EQUAL); 
+		dev->SetRenderState(RGRS_ZFUNC, RGCMP_EQUAL); 
 	}
 
 	SkyBoxMtrlOn();
@@ -346,7 +346,7 @@ void RMesh::SetCharacterMtrl_ON(RMtrl* pMtrl,RMeshNode* pMNode,float vis_alpha,D
 
 void RMesh::SetCharacterMtrl_OFF(RMtrl* pMtrl,float vis_alpha)
 {
-	LPDIRECT3DDEVICE9 dev = RGetDevice();
+	RGDevice* dev = RGetDevice();
 
 	SkyBoxMtrlOff();
 
@@ -359,7 +359,7 @@ void RMesh::SetCharacterMtrl_OFF(RMtrl* pMtrl,float vis_alpha)
 		}
 
 		if(pMtrl->m_bTwoSided) {
-			dev->SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
+			dev->SetRenderState(RGRS_CULLMODE, RGCULL_CCW);
 		}
 
 		if( pMtrl->m_bAlphaTestMap ) {
@@ -369,22 +369,22 @@ void RMesh::SetCharacterMtrl_OFF(RMtrl* pMtrl,float vis_alpha)
 
 	if( m_nSpRenderMode==1 )
 	{
-		dev->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA); 
-		dev->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA); 
+		dev->SetRenderState(RGRS_SRCBLEND, RGBLEND_SRCALPHA); 
+		dev->SetRenderState(RGRS_DESTBLEND, RGBLEND_INVSRCALPHA); 
 	}
 	else if( m_nSpRenderMode==2 )
 	{
-		dev->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+		dev->SetRenderState(RGRS_ZFUNC, RGCMP_LESSEQUAL);
 	}
 
-	dev->SetRenderState( D3DRS_ALPHABLENDENABLE, FALSE);
-	dev->SetRenderState( D3DRS_ALPHATESTENABLE , FALSE);
+	dev->SetRenderState( RGRS_ALPHABLENDENABLE, FALSE);
+	dev->SetRenderState( RGRS_ALPHATESTENABLE , FALSE);
 
-	dev->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-	dev->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE );
-	dev->SetTextureStageState( 0, D3DTSS_COLORARG2, D3DTA_DIFFUSE );
-	dev->SetTextureStageState( 0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE );
-	dev->SetRenderState( D3DRS_TEXTUREFACTOR, 0xffffffff);
+	dev->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_TEXTURE );
+	dev->SetTextureStageState( 0, RGTSS_ALPHAARG1, RGTA_TEXTURE );
+	dev->SetTextureStageState( 0, RGTSS_COLORARG2, RGTA_DIFFUSE );
+	dev->SetTextureStageState( 0, RGTSS_ALPHAARG2, RGTA_DIFFUSE );
+	dev->SetRenderState( RGRS_TEXTUREFACTOR, 0xffffffff);
 
 }
 
@@ -394,17 +394,17 @@ void RMesh::SkyBoxMtrlOn()
 {
 	if( mbSkyBox ) 
 	{
-		LPDIRECT3DDEVICE9 dev = RGetDevice();
+		RGDevice* dev = RGetDevice();
 
-		dev->SetRenderState( D3DRS_LIGHTING, FALSE	 );
+		dev->SetRenderState( RGRS_LIGHTING, FALSE	 );
 		RSetWBuffer( FALSE );
-		dev->SetRenderState( D3DRS_ZWRITEENABLE, FALSE );
+		dev->SetRenderState( RGRS_ZWRITEENABLE, FALSE );
 
-		dev->SetSamplerState( 0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR );
-		dev->SetSamplerState( 0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR );
+		dev->SetSamplerState( 0, RGSAMP_MINFILTER, RGTEXF_LINEAR );
+		dev->SetSamplerState( 0, RGSAMP_MAGFILTER, RGTEXF_LINEAR );
 
-		dev->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_SELECTARG1 );
-		dev->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
+		dev->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_SELECTARG1 );
+		dev->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_TEXTURE );
 	}
 }
 
@@ -412,10 +412,10 @@ void RMesh::SkyBoxMtrlOff()
 {
 	if( mbSkyBox )
 	{
-		LPDIRECT3DDEVICE9 dev = RGetDevice();
+		RGDevice* dev = RGetDevice();
 
 		RSetWBuffer( TRUE );
-		dev->SetRenderState( D3DRS_ZWRITEENABLE, TRUE );
+		dev->SetRenderState( RGRS_ZWRITEENABLE, TRUE );
 	}
 }
 

@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "MFile.h"
 
 #include "ZGame.h"
 #include "MZFileSystem.h"
@@ -30,7 +31,6 @@
 #include "Physics.h"
 #include "ZEffectFlashBang.h"
 #include "ZInitialLoading.h"
-#include "RealSoundEffect.h"
 #include "RLenzFlare.h"
 #include "ZWorldItem.h"
 #include "ZMyInfo.h"
@@ -357,7 +357,7 @@ static float CalcDamageRatio(float Distance, float MinRatio,
 }
 
 ZGame::ZGame()
-	: DrawObj{ *this, D3D9Tag{} }
+	: DrawObj{ *this }
 {
 	g_pGame	= this;
 
@@ -446,7 +446,7 @@ bool ZGame::Create(MZFileSystem *pfs, ZLoadingProgress *pLoading )
 
 	m_Match.Create();
 
-	D3DMATERIAL9 mtrl{};
+	RGMaterial mtrl{};
 
 	mtrl.Diffuse.r = 1.0f;
 	mtrl.Diffuse.g = 1.0f;

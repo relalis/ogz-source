@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "RAniEventInfo.h"
 #include "RMeshMgr.h"
 #include "RVisualMeshMgr.h"
 #include "MDebug.h"
@@ -290,7 +291,7 @@ void RVisualLightMgr::Clone(RVisualMesh* pVMesh)
 	}
 }
 
-void RVisualLightMgr::SetLight(int index, D3DLIGHT9* light, bool ShaderOnly)
+void RVisualLightMgr::SetLight(int index, RGLight* light, bool ShaderOnly)
 {
 	if(light) {
 		m_Light[index] = *light;
@@ -507,7 +508,7 @@ bool RVisualMesh::Create(RMesh* pMesh) {
 
 bool RVisualMesh::BBoxPickCheck(int mx,int my)
 {
-	LPDIRECT3DDEVICE9 dev = RGetDevice();
+	RGDevice* dev = RGetDevice();
 
 	int sw = RGetScreenWidth();
 	int sh = RGetScreenHeight();
@@ -1033,7 +1034,7 @@ void RVisualMesh::DrawEnchantFire(RVisualMesh* pVWMesh,int mode,rmatrix& m)
 
 	m_FireEffectTexture.UpdateTexture();
 
-	LPDIRECT3DDEVICE9 dev = RGetDevice();
+	RGDevice* dev = RGetDevice();
 
 	if( m_WeaponVisualMesh[ m_SelectWeaponMotionType ] ) {
 
@@ -1095,36 +1096,36 @@ void RVisualMesh::DrawEnchantFire(RVisualMesh* pVWMesh,int mode,rmatrix& m)
 		pVert[3].tv = 0.0f;
 
 		static rmatrix _init_mat = GetIdentityMatrix();
-		dev->SetTransform(D3DTS_WORLD, static_cast<D3DMATRIX*>(_init_mat));
+		dev->SetTransform(RGTS_WORLD, static_cast<RGMatrix*>(_init_mat));
 
-		dev->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-		dev->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE );
-		dev->SetTextureStageState( 0, D3DTSS_COLORARG2, D3DTA_DIFFUSE );
-		dev->SetTextureStageState( 0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE );
-		dev->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE );
-		dev->SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_MODULATE );
+		dev->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_TEXTURE );
+		dev->SetTextureStageState( 0, RGTSS_ALPHAARG1, RGTA_TEXTURE );
+		dev->SetTextureStageState( 0, RGTSS_COLORARG2, RGTA_DIFFUSE );
+		dev->SetTextureStageState( 0, RGTSS_ALPHAARG2, RGTA_DIFFUSE );
+		dev->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_MODULATE );
+		dev->SetTextureStageState( 0, RGTSS_ALPHAOP,   RGTOP_MODULATE );
 
-		dev->SetRenderState( D3DRS_CULLMODE, D3DCULL_NONE );
-		dev->SetRenderState( D3DRS_ALPHABLENDENABLE, TRUE);
-		dev->SetRenderState( D3DRS_SRCBLEND,  D3DBLEND_SRCALPHA);
-		dev->SetRenderState( D3DRS_DESTBLEND, D3DBLEND_ONE);
-		dev->SetRenderState( D3DRS_ALPHATESTENABLE,  TRUE );
-		dev->SetRenderState( D3DRS_ALPHAREF,         0x08 );
-		dev->SetRenderState( D3DRS_ALPHAFUNC,  D3DCMP_GREATEREQUAL );
+		dev->SetRenderState( RGRS_CULLMODE, RGCULL_NONE );
+		dev->SetRenderState( RGRS_ALPHABLENDENABLE, TRUE);
+		dev->SetRenderState( RGRS_SRCBLEND,  RGBLEND_SRCALPHA);
+		dev->SetRenderState( RGRS_DESTBLEND, RGBLEND_ONE);
+		dev->SetRenderState( RGRS_ALPHATESTENABLE,  TRUE );
+		dev->SetRenderState( RGRS_ALPHAREF,         0x08 );
+		dev->SetRenderState( RGRS_ALPHAFUNC,  RGCMP_GREATEREQUAL );
 
-		dev->SetRenderState( D3DRS_LIGHTING, FALSE );
-		dev->SetRenderState( D3DRS_ZWRITEENABLE, FALSE );
+		dev->SetRenderState( RGRS_LIGHTING, FALSE );
+		dev->SetRenderState( RGRS_ZWRITEENABLE, FALSE );
 
 		dev->SetTexture(0, m_FireEffectTexture.GetTexture());
 		dev->SetFVF( RLVertexType );
 
-		dev->DrawPrimitiveUP( D3DPT_TRIANGLESTRIP, 2 ,(LPVOID)pVert, sizeof(RLVertex));
+		dev->DrawPrimitiveUP( RGPT_TRIANGLESTRIP, 2 ,(LPVOID)pVert, sizeof(RLVertex));
 
-		dev->SetRenderState( D3DRS_CULLMODE, D3DCULL_CCW );
-		dev->SetRenderState( D3DRS_ALPHABLENDENABLE, FALSE);
-		dev->SetRenderState( D3DRS_ALPHATESTENABLE,  FALSE);
-		dev->SetRenderState( D3DRS_ZWRITEENABLE, TRUE );
-		dev->SetRenderState( D3DRS_LIGHTING, TRUE );
+		dev->SetRenderState( RGRS_CULLMODE, RGCULL_CCW );
+		dev->SetRenderState( RGRS_ALPHABLENDENABLE, FALSE);
+		dev->SetRenderState( RGRS_ALPHATESTENABLE,  FALSE);
+		dev->SetRenderState( RGRS_ZWRITEENABLE, TRUE );
+		dev->SetRenderState( RGRS_LIGHTING, TRUE );
 	}
 }
 

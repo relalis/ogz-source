@@ -199,6 +199,9 @@ class TaskManager
 {
 public:
 	TaskManager();
+	// Stops and joins the worker. A detached thread blocked on the condition variable made exit() hang
+	// while the static instance was being destroyed.
+	~TaskManager();
 
 	template<typename T>
 	void AddTask(T&& Task)
@@ -220,7 +223,7 @@ public:
 	}
 
 	void Update(float Elapsed);
-	void ThreadLoop();
+	bool ThreadLoop();
 
 	static TaskManager& GetInstance()
 	{
@@ -235,6 +238,7 @@ private:
 	std::queue<std::function<void()>> Invokations;
 	std::condition_variable cv;
 	bool Notified = false;
+	bool Quit = false;
 
 	std::thread thr;
 };

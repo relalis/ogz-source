@@ -4,9 +4,15 @@
 #include "MWidget.h"
 #include "Mint.h"
 
+#ifdef _DEBUG
+#define MR2_ASSERT_TYPE(p) _ASSERT((p)->m_nTypeID == MINT_R2_CLASS_TYPE)
+#else
+#define MR2_ASSERT_TYPE(p) ((void)0)
+#endif
+
 _USING_NAMESPACE_REALSPACE2
 
-MDrawContextR2::MDrawContextR2(LPDIRECT3DDEVICE9 pd3dDevice)
+MDrawContextR2::MDrawContextR2(RGDevice* pd3dDevice)
 {
 	m_pd3dDevice = pd3dDevice;
 #ifdef _DEBUG
@@ -19,11 +25,11 @@ MDrawContextR2::~MDrawContextR2()
 }
 
 struct PIXEL2DVERTEX { v4 p;   DWORD color; };
-#define D3DFVF_PIXEL2DVERTEX (D3DFVF_XYZRHW|D3DFVF_DIFFUSE)
+#define RGFVF_PIXEL2DVERTEX (RGFVF_XYZRHW|RGFVF_DIFFUSE)
 
 void MDrawContextR2::SetPixel(int x, int y, MCOLOR& color)
 {
-	m_pd3dDevice->SetFVF(D3DFVF_PIXEL2DVERTEX);
+	m_pd3dDevice->SetFVF(RGFVF_PIXEL2DVERTEX);
 	m_pd3dDevice->SetPixelShader(NULL);
 
 	static PIXEL2DVERTEX p;
@@ -33,7 +39,7 @@ void MDrawContextR2::SetPixel(int x, int y, MCOLOR& color)
 	p.p.w = 1;
 	p.color = color.GetARGB();
 
-	m_pd3dDevice->DrawPrimitiveUP(D3DPT_POINTLIST, 1, &p, sizeof(PIXEL2DVERTEX));
+	m_pd3dDevice->DrawPrimitiveUP(RGPT_POINTLIST, 1, &p, sizeof(PIXEL2DVERTEX));
 }
 
 void MDrawContextR2::HLine(int x, int y, int len)
@@ -48,7 +54,7 @@ void MDrawContextR2::VLine(int x, int y, int len)
 
 void MDrawContextR2::Line(int sx, int sy, int ex, int ey)
 {
-	m_pd3dDevice->SetFVF(D3DFVF_PIXEL2DVERTEX);
+	m_pd3dDevice->SetFVF(RGFVF_PIXEL2DVERTEX);
 	m_pd3dDevice->SetPixelShader(NULL);
 
 	sx += m_Origin.x;
@@ -69,15 +75,15 @@ void MDrawContextR2::Line(int sx, int sy, int ex, int ey)
 	p[1].p.w = 1;
 	p[1].color = argb;
 
-    m_pd3dDevice->SetRenderState( D3DRS_ALPHABLENDENABLE, TRUE);
-    m_pd3dDevice->SetRenderState( D3DRS_SRCBLEND,   D3DBLEND_SRCALPHA );
-    m_pd3dDevice->SetRenderState( D3DRS_DESTBLEND,  D3DBLEND_INVSRCALPHA );
-    m_pd3dDevice->SetRenderState( D3DRS_ALPHATESTENABLE,  FALSE );
-	m_pd3dDevice->SetRenderState( D3DRS_ZWRITEENABLE,     FALSE );
+    m_pd3dDevice->SetRenderState( RGRS_ALPHABLENDENABLE, TRUE);
+    m_pd3dDevice->SetRenderState( RGRS_SRCBLEND,   RGBLEND_SRCALPHA );
+    m_pd3dDevice->SetRenderState( RGRS_DESTBLEND,  RGBLEND_INVSRCALPHA );
+    m_pd3dDevice->SetRenderState( RGRS_ALPHATESTENABLE,  FALSE );
+	m_pd3dDevice->SetRenderState( RGRS_ZWRITEENABLE,     FALSE );
 
 	m_pd3dDevice->SetTexture(0, NULL);
 
-	m_pd3dDevice->DrawPrimitiveUP(D3DPT_LINELIST, 1, p, sizeof(PIXEL2DVERTEX));
+	m_pd3dDevice->DrawPrimitiveUP(RGPT_LINELIST, 1, p, sizeof(PIXEL2DVERTEX));
 }
 
 void MDrawContextR2::Rectangle(int x, int y, int cx, int cy)
@@ -113,24 +119,24 @@ void MDrawContextR2::Rectangle(int x, int y, int cx, int cy)
 	p[4].p.w = 1;
 	p[4].color = argb;
 
-	m_pd3dDevice->SetFVF(D3DFVF_PIXEL2DVERTEX);
+	m_pd3dDevice->SetFVF(RGFVF_PIXEL2DVERTEX);
 	m_pd3dDevice->SetPixelShader(NULL);
 
-    m_pd3dDevice->SetRenderState( D3DRS_ALPHABLENDENABLE, TRUE);
-    m_pd3dDevice->SetRenderState( D3DRS_SRCBLEND,   D3DBLEND_SRCALPHA );
-    m_pd3dDevice->SetRenderState( D3DRS_DESTBLEND,  D3DBLEND_INVSRCALPHA );
-    m_pd3dDevice->SetRenderState( D3DRS_ALPHATESTENABLE,  FALSE );
-	m_pd3dDevice->SetRenderState( D3DRS_ZWRITEENABLE,     FALSE );
+    m_pd3dDevice->SetRenderState( RGRS_ALPHABLENDENABLE, TRUE);
+    m_pd3dDevice->SetRenderState( RGRS_SRCBLEND,   RGBLEND_SRCALPHA );
+    m_pd3dDevice->SetRenderState( RGRS_DESTBLEND,  RGBLEND_INVSRCALPHA );
+    m_pd3dDevice->SetRenderState( RGRS_ALPHATESTENABLE,  FALSE );
+	m_pd3dDevice->SetRenderState( RGRS_ZWRITEENABLE,     FALSE );
 
 	m_pd3dDevice->SetTexture(0, NULL);
 
-	m_pd3dDevice->DrawPrimitiveUP(D3DPT_LINESTRIP, 4, p, sizeof(PIXEL2DVERTEX));
+	m_pd3dDevice->DrawPrimitiveUP(RGPT_LINESTRIP, 4, p, sizeof(PIXEL2DVERTEX));
 
 }
 
 void MDrawContextR2::FillRectangle(int x, int y, int cx, int cy)
 {
-	m_pd3dDevice->SetFVF(D3DFVF_PIXEL2DVERTEX);
+	m_pd3dDevice->SetFVF(RGFVF_PIXEL2DVERTEX);
 	m_pd3dDevice->SetPixelShader(NULL);
 
 	x += m_Origin.x;
@@ -162,30 +168,30 @@ void MDrawContextR2::FillRectangle(int x, int y, int cx, int cy)
 	p[3].p.w = 1;
 	p[3].color = argb;
 
-    m_pd3dDevice->SetRenderState( D3DRS_ALPHABLENDENABLE, TRUE);
-    m_pd3dDevice->SetRenderState( D3DRS_SRCBLEND,   D3DBLEND_SRCALPHA );
-    m_pd3dDevice->SetRenderState( D3DRS_DESTBLEND,  D3DBLEND_INVSRCALPHA );
-	m_pd3dDevice->SetRenderState( D3DRS_ALPHATESTENABLE,  FALSE );
-	m_pd3dDevice->SetRenderState( D3DRS_ZWRITEENABLE,     FALSE );
-	m_pd3dDevice->SetRenderState( D3DRS_FOGENABLE, FALSE );
-	m_pd3dDevice->SetRenderState( D3DRS_CULLMODE, D3DCULL_NONE );
+    m_pd3dDevice->SetRenderState( RGRS_ALPHABLENDENABLE, TRUE);
+    m_pd3dDevice->SetRenderState( RGRS_SRCBLEND,   RGBLEND_SRCALPHA );
+    m_pd3dDevice->SetRenderState( RGRS_DESTBLEND,  RGBLEND_INVSRCALPHA );
+	m_pd3dDevice->SetRenderState( RGRS_ALPHATESTENABLE,  FALSE );
+	m_pd3dDevice->SetRenderState( RGRS_ZWRITEENABLE,     FALSE );
+	m_pd3dDevice->SetRenderState( RGRS_FOGENABLE, FALSE );
+	m_pd3dDevice->SetRenderState( RGRS_CULLMODE, RGCULL_NONE );
 
-	RGetDevice()->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_DIFFUSE);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
+	RGetDevice()->SetTextureStageState(0, RGTSS_COLOROP, RGTOP_SELECTARG1);
+	RGetDevice()->SetTextureStageState(0, RGTSS_COLORARG1, RGTA_DIFFUSE);
+	RGetDevice()->SetTextureStageState(0, RGTSS_ALPHAOP, RGTOP_SELECTARG1);
+	RGetDevice()->SetTextureStageState(0, RGTSS_ALPHAARG1, RGTA_DIFFUSE);
 	
 	m_pd3dDevice->SetTexture(0, NULL);
 	 
-	HRESULT hr = m_pd3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, p, sizeof(PIXEL2DVERTEX));
-	_ASSERT(hr==D3D_OK);
+	HRESULT hr = m_pd3dDevice->DrawPrimitiveUP(RGPT_TRIANGLEFAN, 2, p, sizeof(PIXEL2DVERTEX));
+	_ASSERT(hr==RG_OK);
 }
 
 void MDrawContextR2::Draw(MBitmap *pBitmap, int x, int y, int w, int h, int sx, int sy, int sw, int sh)
 {
 	if(pBitmap==NULL) return;
 
-	_ASSERT(pBitmap->m_nTypeID==MINT_R2_CLASS_TYPE);
+	MR2_ASSERT_TYPE(pBitmap);
 
 	if(x+m_Origin.x>m_Clip.x+m_Clip.w || y+m_Origin.y>m_Clip.y+m_Clip.h || x+w+m_Origin.x<m_Clip.x || y+h+m_Origin.y<m_Clip.y) return;
 
@@ -199,7 +205,7 @@ void MDrawContextR2::DrawEx(int tx1, int ty1, int tx2, int ty2, int tx3, int ty3
 {
 	MBitmapR2* pBitmap = (MBitmapR2*)m_pBitmap;
 	if(pBitmap==NULL) return;
-	_ASSERT(pBitmap->m_nTypeID==MINT_R2_CLASS_TYPE);
+	MR2_ASSERT_TYPE(pBitmap);
 	MCOLOR color(0xFF, 0xFF, 0xFF, m_nOpacity);
 
 	pBitmap->DrawEx((float)tx1+m_Origin.x, (float)ty1+m_Origin.y,
@@ -215,7 +221,7 @@ bool MDrawContextR2::BeginFont()
 	if(m_pFont==NULL)
 		pFont = (MFontR2*)MFontManager::Get(NULL);
 
-	_ASSERT(pFont->m_nTypeID==MINT_R2_CLASS_TYPE);
+	MR2_ASSERT_TYPE(pFont);
 
 	return pFont->m_Font.BeginFont();
 }
@@ -227,7 +233,7 @@ bool MDrawContextR2::EndFont()
 	if(m_pFont==NULL) 
 		pFont = (MFontR2*)MFontManager::Get(NULL);
 
-	_ASSERT(pFont->m_nTypeID==MINT_R2_CLASS_TYPE);
+	MR2_ASSERT_TYPE(pFont);
 
 	return pFont->m_Font.EndFont();
 }
@@ -239,7 +245,7 @@ int MDrawContextR2::Text(int x, int y, const char* szText)
 	if(m_pFont==NULL) 
 		pFont = (MFontR2*)MFontManager::Get(NULL);
 
-	_ASSERT(pFont->m_nTypeID==MINT_R2_CLASS_TYPE);
+	MR2_ASSERT_TYPE(pFont);
 
 	x += m_Origin.x;
 	y += m_Origin.y;
@@ -270,7 +276,7 @@ void MDrawContextR2::SetClipRect(MRECT& r)
 	if(r.x+r.w>=MGetWorkspaceWidth()) r.w = MGetWorkspaceWidth() - r.x;
 	if(r.y+r.h>=MGetWorkspaceHeight()) r.h = MGetWorkspaceHeight() - r.y;
 
-	D3DVIEWPORT9 vp;
+	RGViewport vp;
 	vp.X = r.x;
 	vp.Y = r.y;
 	vp.Width = r.w;
@@ -279,7 +285,7 @@ void MDrawContextR2::SetClipRect(MRECT& r)
 	vp.MinZ = 0;
 
 	HRESULT hr = m_pd3dDevice->SetViewport(&vp);
-	_ASSERT(hr==D3D_OK);
+	_ASSERT(hr==RG_OK);
 }
 
 #define RELATIVE_VARS() \
@@ -331,7 +337,7 @@ MBitmapR2::~MBitmapR2()
 	Destroy();
 }
 
-bool MBitmapR2::Create(const StringView& szAliasName, LPDIRECT3DDEVICE9 pd3dDevice,
+bool MBitmapR2::Create(const StringView& szAliasName, RGDevice* pd3dDevice,
 	const StringView& szFileName, bool bUseFileSystem)
 {
 	MBitmap::Create(szAliasName);
@@ -372,62 +378,62 @@ u32 MBitmapR2::m_dwStateBlock;
 
 void MBitmapR2::BeginState(MDrawEffect effect)
 {
-	m_pd3dDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+	m_pd3dDevice->SetRenderState(RGRS_ALPHABLENDENABLE, TRUE);
 
 	switch (effect)
 	{
 	case MDE_NORMAL:
 	{
-		m_pd3dDevice->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-		m_pd3dDevice->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+		m_pd3dDevice->SetRenderState(RGRS_SRCBLEND, RGBLEND_SRCALPHA);
+		m_pd3dDevice->SetRenderState(RGRS_DESTBLEND, RGBLEND_INVSRCALPHA);
 	}
 	break;
 	case MDE_ADD:
 	{
-		m_pd3dDevice->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-		m_pd3dDevice->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+		m_pd3dDevice->SetRenderState(RGRS_SRCBLEND, RGBLEND_SRCALPHA);
+		m_pd3dDevice->SetRenderState(RGRS_DESTBLEND, RGBLEND_ONE);
 	}
 	break;
 	case MDE_MULTIPLY:
 	{
-		m_pd3dDevice->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ZERO);
-		m_pd3dDevice->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_SRCCOLOR);
+		m_pd3dDevice->SetRenderState(RGRS_SRCBLEND, RGBLEND_ZERO);
+		m_pd3dDevice->SetRenderState(RGRS_DESTBLEND, RGBLEND_SRCCOLOR);
 	}
 	break;
 
 	}
-	m_pd3dDevice->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
-	m_pd3dDevice->SetRenderState(D3DRS_ALPHAREF, 0x08);
-	m_pd3dDevice->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_GREATEREQUAL);
+	m_pd3dDevice->SetRenderState(RGRS_ALPHATESTENABLE, FALSE);
+	m_pd3dDevice->SetRenderState(RGRS_ALPHAREF, 0x08);
+	m_pd3dDevice->SetRenderState(RGRS_ALPHAFUNC, RGCMP_GREATEREQUAL);
 
 	const bool bFiltering = false;
 
-	m_pd3dDevice->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
-	m_pd3dDevice->SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
-	m_pd3dDevice->SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
+	m_pd3dDevice->SetSamplerState(0, RGSAMP_MINFILTER, RGTEXF_LINEAR);
+	m_pd3dDevice->SetSamplerState(0, RGSAMP_MAGFILTER, RGTEXF_LINEAR);
+	m_pd3dDevice->SetSamplerState(0, RGSAMP_MIPFILTER, RGTEXF_LINEAR);
 
-	m_pd3dDevice->SetRenderState(D3DRS_LIGHTING, FALSE);
-	m_pd3dDevice->SetRenderState(D3DRS_FILLMODE, D3DFILL_SOLID);
-	m_pd3dDevice->SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
-
-
-	m_pd3dDevice->SetRenderState(D3DRS_STENCILENABLE, FALSE);
-	m_pd3dDevice->SetRenderState(D3DRS_CLIPPING, TRUE);
-	m_pd3dDevice->SetRenderState(D3DRS_CLIPPLANEENABLE, FALSE);
-	m_pd3dDevice->SetRenderState(D3DRS_VERTEXBLEND, FALSE);
-	m_pd3dDevice->SetRenderState(D3DRS_INDEXEDVERTEXBLENDENABLE, FALSE);
-	m_pd3dDevice->SetRenderState(D3DRS_FOGENABLE, FALSE);
-	m_pd3dDevice->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+	m_pd3dDevice->SetRenderState(RGRS_LIGHTING, FALSE);
+	m_pd3dDevice->SetRenderState(RGRS_FILLMODE, RGFILL_SOLID);
+	m_pd3dDevice->SetRenderState(RGRS_CULLMODE, RGCULL_CCW);
 
 
-	m_pd3dDevice->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-	m_pd3dDevice->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-	m_pd3dDevice->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-	m_pd3dDevice->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
-	m_pd3dDevice->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-	m_pd3dDevice->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
-	m_pd3dDevice->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
-	m_pd3dDevice->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
+	m_pd3dDevice->SetRenderState(RGRS_STENCILENABLE, FALSE);
+	m_pd3dDevice->SetRenderState(RGRS_CLIPPING, TRUE);
+	m_pd3dDevice->SetRenderState(RGRS_CLIPPLANEENABLE, FALSE);
+	m_pd3dDevice->SetRenderState(RGRS_VERTEXBLEND, FALSE);
+	m_pd3dDevice->SetRenderState(RGRS_INDEXEDVERTEXBLENDENABLE, FALSE);
+	m_pd3dDevice->SetRenderState(RGRS_FOGENABLE, FALSE);
+	m_pd3dDevice->SetRenderState(RGRS_ZWRITEENABLE, FALSE);
+
+
+	m_pd3dDevice->SetTextureStageState(0, RGTSS_COLOROP, RGTOP_MODULATE);
+	m_pd3dDevice->SetTextureStageState(0, RGTSS_COLORARG1, RGTA_TEXTURE);
+	m_pd3dDevice->SetTextureStageState(0, RGTSS_COLORARG2, RGTA_DIFFUSE);
+	m_pd3dDevice->SetTextureStageState(0, RGTSS_ALPHAOP, RGTOP_MODULATE);
+	m_pd3dDevice->SetTextureStageState(0, RGTSS_ALPHAARG1, RGTA_TEXTURE);
+	m_pd3dDevice->SetTextureStageState(0, RGTSS_ALPHAARG2, RGTA_DIFFUSE);
+	m_pd3dDevice->SetTextureStageState(0, RGTSS_TEXCOORDINDEX, 0);
+	m_pd3dDevice->SetTextureStageState(0, RGTSS_TEXTURETRANSFORMFLAGS, RGTTFF_DISABLE);
 
 }
 void MBitmapR2::EndState()
@@ -482,7 +488,7 @@ struct BitmapVertex {
     FLOAT	tu, tv;
 };
 
-constexpr u32 BitmapFVF = D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1;
+constexpr u32 BitmapFVF = RGFVF_XYZRHW | RGFVF_DIFFUSE | RGFVF_TEX1;
 
 void MBitmapR2::Draw(float x, float y, float w, float h, float sx, float sy, float sw, float sh, 
 					 DWORD dwColor, MDrawEffect effect)
@@ -516,8 +522,8 @@ void MBitmapR2::Draw(float x, float y, float w, float h, float sx, float sy, flo
 
 	BeginState(effect);
 
-	HRESULT hr = m_pd3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, Sprite, sizeof(BitmapVertex));
-	_ASSERT(hr==D3D_OK);
+	HRESULT hr = m_pd3dDevice->DrawPrimitiveUP(RGPT_TRIANGLEFAN, 2, Sprite, sizeof(BitmapVertex));
+	_ASSERT(hr==RG_OK);
 
 	EndState();
 }
@@ -552,8 +558,8 @@ void MBitmapR2::DrawEx(float tx1, float ty1, float tx2, float ty2,
 
 	BeginState(effect);
 
-	HRESULT hr = m_pd3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, Sprite, sizeof(BitmapVertex));
-	_ASSERT(hr==D3D_OK);
+	HRESULT hr = m_pd3dDevice->DrawPrimitiveUP(RGPT_TRIANGLEFAN, 2, Sprite, sizeof(BitmapVertex));
+	_ASSERT(hr==RG_OK);
 
 	EndState();
 }

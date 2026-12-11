@@ -283,10 +283,10 @@ ZC_ENCHANT	ZCharacterObject::GetEnchantType()
 void ZCharacterObject::SetGunLight()
 {
 	constexpr auto CHARACTER_AMBIENT = 0.0;
-	D3DLIGHT9 Light{};
+	RGLight Light{};
 	rvector pos;
 
-	Light.Type = D3DLIGHT_POINT;
+	Light.Type = RGLIGHT_POINT;
 	Light.Ambient.r = CHARACTER_AMBIENT;
 	Light.Ambient.g = CHARACTER_AMBIENT;
 	Light.Ambient.b = CHARACTER_AMBIENT;
@@ -363,7 +363,7 @@ void ZCharacterObject::SetGunLight()
 
 static RLIGHT* SetMapLight(const v3& char_pos, RVisualMesh* Mesh, int LightIndex, RLIGHT* FirstLight)
 {
-	D3DLIGHT9 Light{};
+	RGLight Light{};
 	RLIGHT* pSelectedLight{};
 	float distance;
 	float SelectedLightDistance = FLT_MAX;
@@ -395,7 +395,7 @@ static RLIGHT* SetMapLight(const v3& char_pos, RVisualMesh* Mesh, int LightIndex
 				pSelectedLight = &Light;
 			}
 		}
-		Light.Type = D3DLIGHT_POINT;
+		Light.Type = RGLIGHT_POINT;
 		Light.Attenuation1 = 0.00001f;
 		if (pSelectedLight != 0)
 		{
@@ -421,7 +421,7 @@ static RLIGHT* SetMapLight(const v3& char_pos, RVisualMesh* Mesh, int LightIndex
 			pSelectedLight = &Light;
 		}
 
-		Light.Type = D3DLIGHT_POINT;
+		Light.Type = RGLIGHT_POINT;
 		Light.Attenuation1 = 0.0025f;
 
 		if (pSelectedLight)
@@ -448,14 +448,14 @@ static RLIGHT* SetMapLight(const v3& char_pos, RVisualMesh* Mesh, int LightIndex
 void ZCharacterObject::Draw_SetLight(const rvector& vPosition)
 {
 	u32 AmbientColor = 0xCCCCCC;
-	RGetDevice()->SetRenderState(D3DRS_AMBIENT, AmbientColor);
+	RGetDevice()->SetRenderState(RGRS_AMBIENT, AmbientColor);
 	RGetShaderMgr()->setAmbient(AmbientColor);
 
 	if (!ZGetConfiguration()->GetVideo()->bDynamicLight)
 	{
 		m_pVMesh->SetLight(1, nullptr, false);
 		m_pVMesh->SetLight(2, nullptr, false);
-		RGetDevice()->SetRenderState(D3DRS_LIGHTING, FALSE);
+		RGetDevice()->SetRenderState(RGRS_LIGHTING, FALSE);
 		return;
 	}
 
@@ -467,7 +467,7 @@ void ZCharacterObject::Draw_SetLight(const rvector& vPosition)
 	if (FirstLight)
 		SetMapLight(char_pos, m_pVMesh, 2, FirstLight);
 
-	RGetDevice()->SetRenderState(D3DRS_LIGHTING, TRUE);
+	RGetDevice()->SetRenderState(RGRS_LIGHTING, TRUE);
 }
 
 void ZCharacterObject::DrawShadow()

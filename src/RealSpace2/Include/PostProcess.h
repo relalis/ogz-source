@@ -32,9 +32,9 @@ private:
 
 	std::vector<PostProcessEffect> Effects;
 
-	std::array<D3DPtr<IDirect3DTexture9>, 2> RTs;
-	std::array<D3DPtr<IDirect3DSurface9>, 2> RTSurfaces;
-	D3DPtr<IDirect3DSurface9> OrigRenderTarget;
+	std::array<RGPtr<RGTexture>, 2> RTs;
+	std::array<RGPtr<RGSurface>, 2> RTSurfaces;
+	RGPtr<RGSurface> OrigRenderTarget;
 };
 
 _NAMESPACE_REALSPACE2_END

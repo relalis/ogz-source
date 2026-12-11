@@ -1,6 +1,8 @@
 #pragma once
 #include <vector>
 
+class MZFileSystem;
+
 namespace RealSpace2 {
 
 struct RAniEventInfo

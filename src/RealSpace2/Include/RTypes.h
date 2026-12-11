@@ -12,9 +12,9 @@
 #include "rquaternion.h"
 #include "ColorTypes.h"
 
-#ifdef _WIN32
-using D3DFORMAT = enum _D3DFORMAT;
-using RPIXELFORMAT = D3DFORMAT;
+#ifdef RS_CLIENT
+#include "RGfxConstants.h"
+using RPIXELFORMAT = RGFORMAT;
 #else
 using RPIXELFORMAT = u32;
 #endif
@@ -25,6 +25,8 @@ using rfrustum = std::array<rplane, 6>;
 
 enum rsign { NEGATIVE = -1, ZERO = 0, POSITIVE = 1 };
 
+#include <unistd.h>
+#undef R_OK // POSIX access() flag clashes with RRESULT::R_OK
 enum RRESULT {
 	R_UNKNOWN = -1,
 	R_OK = 0,

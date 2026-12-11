@@ -3,15 +3,15 @@
 #include "MDrawContext.h"
 #include "RFont.h"
 #include "RBaseTexture.h"
-#include "d3dx9.h"
+#include "RGfx.h"
 
 #define MINT_R2_CLASS_TYPE	0x1130 // RTTI
 
 class MDrawContextR2 : public MDrawContext{
 protected:
-	LPDIRECT3DDEVICE9	m_pd3dDevice;
+	RGDevice*	m_pd3dDevice;
 public:
-	MDrawContextR2(LPDIRECT3DDEVICE9 pd3dDevice);
+	MDrawContextR2(RGDevice* pd3dDevice);
 	virtual ~MDrawContextR2(void);
 
 	// Basic Drawing Functions
@@ -46,7 +46,7 @@ private:
 
 class MBitmapR2 : public MBitmap{
 public:
-	LPDIRECT3DDEVICE9		m_pd3dDevice;
+	RGDevice*		m_pd3dDevice;
 	RealSpace2::RBaseTexture *m_pTexture;
 
 	static	u32			m_dwStateBlock;
@@ -59,7 +59,7 @@ public:
 	MBitmapR2();
 	virtual ~MBitmapR2();
 
-	virtual bool Create(const StringView& szAliasName, LPDIRECT3DDEVICE9 pd3dDevice,
+	virtual bool Create(const StringView& szAliasName, RGDevice* pd3dDevice,
 		const StringView& szFileName, bool bUseFileSystem = true);
 	virtual void Destroy() override;
 

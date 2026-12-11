@@ -8,7 +8,7 @@ bool MEvent::bLButton = false;
 bool MEvent::bMButton = false;
 bool MEvent::bRButton = false;
 
-#ifdef WIN32
+#ifdef RS_CLIENT
 
 #include "MWindows.h"
 
@@ -68,7 +68,7 @@ void MEvent::ForceSetIME(u32 fdwConversion, u32 fdwSentence)
 	}
 }
 
-int MEvent::TranslateEvent(struct HWND__* hwnd, u32 message, u32 wparam, u32 lparam)
+int MEvent::TranslateEvent(HWND hwnd, u32 message, u32 wparam, u32 lparam)
 {
 	bCtrl = GetCtrlState();
 

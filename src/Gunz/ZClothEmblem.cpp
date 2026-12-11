@@ -14,7 +14,7 @@
 #define RESERVED_SPACE					10
 
 static RVertex					g_Cloth_Buffer[MAX_NUM_CLOTH_PARTICLE*3];
-static LPDIRECT3DVERTEXBUFFER9	g_hw_Buffer			= 0;
+static RGVertexBuffer*	g_hw_Buffer			= 0;
 unsigned int			ZClothEmblem::msRef = 0;
 
 static bool bHardwareBuffer = true;
@@ -25,7 +25,7 @@ struct testv
 	DWORD c;
 };
 
-#define testvFVF (D3DFVF_XYZ|D3DFVF_DIFFUSE)
+#define testvFVF (RGFVF_XYZ|RGFVF_DIFFUSE)
 
 void	ZClothEmblem::CreateFromMeshNode( RMeshNode* pMeshNdoe_ , ZWorld* pWorld)
 {
@@ -63,7 +63,7 @@ void	ZClothEmblem::CreateFromMeshNode( RMeshNode* pMeshNdoe_ , ZWorld* pWorld)
 
 	mWorldMat = mpMeshNode->m_mat_result * World;
 
-	D3DXVECTOR4 rVec;
+	v4 rVec;
 	for( i = 0 ; i < mpMeshNode->m_point_num; ++i )
 	{
 		mpMeshNode->m_point_list[i] = Transform(mpMeshNode->m_point_list[i], mWorldMat);
@@ -132,8 +132,8 @@ void	ZClothEmblem::CreateFromMeshNode( RMeshNode* pMeshNdoe_ , ZWorld* pWorld)
 		}
 	}
 
-	mpLight	= new D3DLIGHT9;
-	memset( mpLight, 0, sizeof(D3DLIGHT9));
+	mpLight	= new RGLight;
+	memset( mpLight, 0, sizeof(RGLight));
 
 	mpLight->Ambient.r = 0.3;
 	mpLight->Ambient.g = 0.3;
@@ -141,7 +141,7 @@ void	ZClothEmblem::CreateFromMeshNode( RMeshNode* pMeshNdoe_ , ZWorld* pWorld)
 
 	if( pSelectedLight!=0 &&  minDistance < pSelectedLight->fAttnEnd	)
 	{	
-		mpLight->Type		= D3DLIGHT_POINT;
+		mpLight->Type		= RGLIGHT_POINT;
 
 		mpLight->Diffuse.r	= pSelectedLight->Color.x * pSelectedLight->fIntensity;
 		mpLight->Diffuse.g	= pSelectedLight->Color.y * pSelectedLight->fIntensity;
@@ -154,7 +154,7 @@ void	ZClothEmblem::CreateFromMeshNode( RMeshNode* pMeshNdoe_ , ZWorld* pWorld)
 	}
 	else
 	{
-		mpLight->Type		= D3DLIGHT_DIRECTIONAL;
+		mpLight->Type		= RGLIGHT_DIRECTIONAL;
 		
 		mpLight->Diffuse.r	= 0.1f;
 		mpLight->Diffuse.g	= 0.1f;
@@ -419,7 +419,7 @@ void ZClothEmblem::render()
 		}
 	}
 
-	D3DMATERIAL9	mtrl;
+	RGMaterial	mtrl;
 	mtrl.Ambient.r	= 1.f;	mtrl.Ambient.g	= 1.f;	mtrl.Ambient.b	= 1.f;	mtrl.Ambient.a	= 0.f;	
 	mtrl.Diffuse.r	= 1.0f;	mtrl.Diffuse.g	= 1.0f;	mtrl.Diffuse.b	= 1.0f;	mtrl.Diffuse.a	= 1.f;
 	mtrl.Specular.r	= 0.f;	mtrl.Specular.g	= 0.f;	mtrl.Specular.b	= 0.f;	mtrl.Specular.a	= 0.f;
@@ -430,33 +430,33 @@ void ZClothEmblem::render()
 	RMtrlMgr* pMtrlMgr	= &mpMeshNode->m_pParentMesh->m_mtrl_list_ex;
 	RMtrl* pMtrl		= pMtrlMgr->Get_s(mpMeshNode->m_mtrl_id,-1);
 	RGetDevice()->SetTexture( 0, pMtrl->GetTexture() );
-	RGetDevice()->SetRenderState( D3DRS_CULLMODE, D3DCULL_NONE );
-	RGetDevice()->SetRenderState( D3DRS_SPECULARENABLE, FALSE );
+	RGetDevice()->SetRenderState( RGRS_CULLMODE, RGCULL_NONE );
+	RGetDevice()->SetRenderState( RGRS_SPECULARENABLE, FALSE );
 
-	RGetDevice()->SetRenderState( D3DRS_AMBIENT, 0x00555555 );
+	RGetDevice()->SetRenderState( RGRS_AMBIENT, 0x00555555 );
 	RGetShaderMgr()->setAmbient( 0x00555555 );
 
-	RGetDevice()->SetRenderState( D3DRS_LIGHTING, TRUE );
-	RGetDevice()->SetRenderState( D3DRS_ALPHABLENDENABLE, FALSE );
-	RGetDevice()->SetRenderState( D3DRS_ALPHATESTENABLE, FALSE );
+	RGetDevice()->SetRenderState( RGRS_LIGHTING, TRUE );
+	RGetDevice()->SetRenderState( RGRS_ALPHABLENDENABLE, FALSE );
+	RGetDevice()->SetRenderState( RGRS_ALPHATESTENABLE, FALSE );
 	RGetDevice()->SetLight( 0, mpLight );
 	RGetDynamicLightManager()->SetLight( m_pX[0], 1, LIGHT_DISTANCE );
 
-	RSetTransform(D3DTS_WORLD, IdentityMatrix());
+	RSetTransform(RGTS_WORLD, IdentityMatrix());
 
-	RGetDevice()->SetRenderState( D3DRS_ALPHABLENDENABLE, TRUE );
- 	RGetDevice()->SetRenderState( D3DRS_SRCBLEND, D3DBLEND_SRCALPHA );
-	RGetDevice()->SetRenderState( D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA );
-	RGetDevice()->SetRenderState( D3DRS_ZWRITEENABLE, TRUE );
+	RGetDevice()->SetRenderState( RGRS_ALPHABLENDENABLE, TRUE );
+ 	RGetDevice()->SetRenderState( RGRS_SRCBLEND, RGBLEND_SRCALPHA );
+	RGetDevice()->SetRenderState( RGRS_DESTBLEND, RGBLEND_INVSRCALPHA );
+	RGetDevice()->SetRenderState( RGRS_ZWRITEENABLE, TRUE );
 
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_COLOROP, D3DTOP_MODULATE );
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_DIFFUSE );
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_COLORARG2, D3DTA_TEXTURE );
+	RGetDevice()->SetTextureStageState( 0, RGTSS_COLOROP, RGTOP_MODULATE );
+	RGetDevice()->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_DIFFUSE );
+	RGetDevice()->SetTextureStageState( 0, RGTSS_COLORARG2, RGTA_TEXTURE );
 
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1 );
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE );
+	RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAOP, RGTOP_SELECTARG1 );
+	RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAARG1, RGTA_TEXTURE );
 
-	RGetDevice()->SetRenderState( D3DRS_FILLMODE, D3DFILL_SOLID );
+	RGetDevice()->SetRenderState( RGRS_FILLMODE, RGFILL_SOLID );
 
 	RGetDevice()->LightEnable( 0, TRUE );
 	RGetDevice()->LightEnable( 1, FALSE );
@@ -466,7 +466,7 @@ void ZClothEmblem::render()
 	if( bHardwareBuffer )
 	{
 		VOID* pVertex;
-		if( FAILED( g_hw_Buffer->Lock( 0,  mpMeshNode->m_point_num * 3 * sizeof(RVertex), (VOID**)&pVertex, D3DLOCK_DISCARD )))
+		if( FAILED( g_hw_Buffer->Lock( 0,  mpMeshNode->m_point_num * 3 * sizeof(RVertex), (VOID**)&pVertex, RGLOCK_DISCARD )))
 		{
 			mlog(" Fail to Lock Emblem hw buffer.. Check Buffer Size.. \n" );
 			bHardwareBuffer = false;
@@ -481,11 +481,11 @@ void ZClothEmblem::render()
 		}
 
 		RGetDevice()->SetStreamSource( 0, g_hw_Buffer, 0, sizeof(RVertex) );
-		RGetDevice()->DrawPrimitive(D3DPT_TRIANGLELIST,0,mpMeshNode->m_face_num);
+		RGetDevice()->DrawPrimitive(RGPT_TRIANGLELIST,0,mpMeshNode->m_face_num);
 	}
 	else
 	{
-		RGetDevice()->DrawPrimitiveUP(D3DPT_TRIANGLELIST, mpMeshNode->m_face_num, g_Cloth_Buffer, sizeof(RVertex) );
+		RGetDevice()->DrawPrimitiveUP(RGPT_TRIANGLELIST, mpMeshNode->m_face_num, g_Cloth_Buffer, sizeof(RVertex) );
 	}	
 
 	RGetDevice()->LightEnable( 0, FALSE );
@@ -602,7 +602,7 @@ void ZClothEmblem::OnRestore()
 	if( g_hw_Buffer == 0 )
 	{
 		if( FAILED( RGetDevice()->CreateVertexBuffer( MAX_NUM_CLOTH_PARTICLE* 3 * sizeof( RVertex ), 
-			D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY, RVertexType, D3DPOOL_DEFAULT, &g_hw_Buffer ,NULL) ))
+			RGUSAGE_DYNAMIC | RGUSAGE_WRITEONLY, RVertexType, RGPOOL_DEFAULT, &g_hw_Buffer ,NULL) ))
 		{
 			mlog( "Fail to Restore Vertex Buffer for Emblems..\n" );
 			bHardwareBuffer = false;

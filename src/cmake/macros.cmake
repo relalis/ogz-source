@@ -3,7 +3,11 @@ include(ucm)
 macro(add_target)
     #cmake_parse_arguments(ARG "UNITY" "NAME;TYPE;PCH_FILE;CPP_PER_UNITY" "UNITY_EXCLUDED;SOURCES" ${ARGN})
 	
-	ucm_set_runtime(STATIC)
+	# The client dlopen()s the Vulkan driver, ALSA/Jack etc., which bring their own libstdc++; a statically linked
+	# one in the executable gives two C++ runtimes in one process and corrupts the heap at exit. Server stays static.
+	if (NOT GUNZ_BUILD_CLIENT)
+		ucm_set_runtime(STATIC)
+	endif()
 	
 	if (${UCM_UNITY_BUILD})
 		set(MACROS_FLAGS UNITY CPP_PER_UNITY 500)

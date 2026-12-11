@@ -272,7 +272,10 @@ int MServer::Connect(MCommObject* pCommObj)
 int MServer::ReplyConnect(MUID* pTargetUID, MUID* pAllocUID, unsigned int nTimeStamp, MCommObject* pCommObj)
 {
 	if (SendMsgReplyConnect(pTargetUID, pAllocUID, nTimeStamp, pCommObj) == true)
+	{
+		LogF(LOG_ALL, "NetIO: sent connect reply to %s", pCommObj->GetIPString());
 		return MOK;
+	}
 	else
 		return MERR_UNKNOWN;	
 }
@@ -429,6 +432,7 @@ void MServer::RCPCallback(void* pCallbackContext, NetIO::IOOperation Op, NetIO::
 		pCommObj->SetAddress(IPString, AData->Port);
 		pCommObj->SetUserContext(Handle);
 
+		pServer->LogF(LOG_ALL, "NetIO: accepted connection from %s:%d", IPString, int(AData->Port));
 		pServer->OnAccept(pCommObj);
 			
 		pServer->Net.SetContext(Handle, pCommObj);

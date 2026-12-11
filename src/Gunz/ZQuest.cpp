@@ -327,7 +327,7 @@ bool ZQuest::OnNPCSpawn(MCommand* pCommand)
 
 		if(pNewActor->m_pVMesh) {
 		
-			D3DCOLORVALUE color;
+			RGColorValue color;
 
 			color.r = pNPCInfo->vColor.x;
 			color.g = pNPCInfo->vColor.y;

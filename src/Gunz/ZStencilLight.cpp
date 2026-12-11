@@ -51,44 +51,44 @@ void ZStencilLight::Destroy()
 
 void ZStencilLight::PreRender()
 {
-	LPDIRECT3DDEVICE9 pd3dDevice = RGetDevice();
+	RGDevice* pd3dDevice = RGetDevice();
 
 	pd3dDevice->SetFVF( LIGHT_BSP_FVF );
 
-	pd3dDevice->SetRenderState( D3DRS_TEXTUREFACTOR, 0xffffffff );
+	pd3dDevice->SetRenderState( RGRS_TEXTUREFACTOR, 0xffffffff );
 
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE);
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_COLORARG2, D3DTA_DIFFUSE );
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE );
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_SELECTARG1 );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_TEXTURE );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_MODULATE);
+	pd3dDevice->SetTextureStageState( 0, RGTSS_COLORARG2, RGTA_DIFFUSE );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_ALPHAARG1, RGTA_DIFFUSE );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_ALPHAOP,   RGTOP_SELECTARG1 );
 
-	pd3dDevice->SetSamplerState( 0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP );
-	pd3dDevice->SetSamplerState( 0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP );
+	pd3dDevice->SetSamplerState( 0, RGSAMP_ADDRESSU, RGTADDRESS_CLAMP );
+	pd3dDevice->SetSamplerState( 0, RGSAMP_ADDRESSV, RGTADDRESS_CLAMP );
 
-	pd3dDevice->SetTextureStageState( 1, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-	pd3dDevice->SetTextureStageState( 1, D3DTSS_COLOROP,   D3DTOP_MODULATE);
-	pd3dDevice->SetTextureStageState( 1, D3DTSS_COLORARG2, D3DTA_CURRENT );
-	pd3dDevice->SetTextureStageState( 1, D3DTSS_ALPHAARG1, D3DTA_CURRENT );
-	pd3dDevice->SetTextureStageState( 1, D3DTSS_ALPHAOP,   D3DTOP_SELECTARG1);
+	pd3dDevice->SetTextureStageState( 1, RGTSS_COLORARG1, RGTA_TEXTURE );
+	pd3dDevice->SetTextureStageState( 1, RGTSS_COLOROP,   RGTOP_MODULATE);
+	pd3dDevice->SetTextureStageState( 1, RGTSS_COLORARG2, RGTA_CURRENT );
+	pd3dDevice->SetTextureStageState( 1, RGTSS_ALPHAARG1, RGTA_CURRENT );
+	pd3dDevice->SetTextureStageState( 1, RGTSS_ALPHAOP,   RGTOP_SELECTARG1);
 
-	pd3dDevice->SetRenderState( D3DRS_AMBIENT, 0);
+	pd3dDevice->SetRenderState( RGRS_AMBIENT, 0);
 	pd3dDevice->LightEnable( 0, FALSE );
 	pd3dDevice->LightEnable( 1, FALSE );
-	pd3dDevice->SetRenderState( D3DRS_LIGHTING, FALSE );
+	pd3dDevice->SetRenderState( RGRS_LIGHTING, FALSE );
 
-	pd3dDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, true );
-	pd3dDevice->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-	pd3dDevice->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+	pd3dDevice->SetRenderState(RGRS_ALPHABLENDENABLE, true );
+	pd3dDevice->SetRenderState(RGRS_SRCBLEND, RGBLEND_SRCALPHA);
+	pd3dDevice->SetRenderState(RGRS_DESTBLEND, RGBLEND_ONE);
 
-	RSetTransform(D3DTS_WORLD, IdentityMatrix());
+	RSetTransform(RGTS_WORLD, IdentityMatrix());
 }
 
 void ZStencilLight::RenderStencil()
 {
-	LPDIRECT3DDEVICE9 dev = RGetDevice();
+	RGDevice* dev = RGetDevice();
 
-	dev->SetRenderState(D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
+	dev->SetRenderState(RGRS_STENCILFUNC, RGCMP_ALWAYS);
 
 	// update world matrix
 	rmatrix world;
@@ -99,23 +99,23 @@ void ZStencilLight::RenderStencil()
 	world._41 = m_Position.x;
 	world._42 = m_Position.y;
 	world._43 = m_Position.z;
-	RSetTransform(D3DTS_WORLD, world);
+	RSetTransform(RGTS_WORLD, world);
 
 	// render stencil
-	dev->SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_INCR);
-	dev->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
+	dev->SetRenderState(RGRS_STENCILPASS, RGSTENCILOP_INCR);
+	dev->SetRenderState(RGRS_CULLMODE, RGCULL_CW);
 	Mesh.Draw();
 
-	dev->SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_DECR);
-	dev->SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
+	dev->SetRenderState(RGRS_STENCILPASS, RGSTENCILOP_DECR);
+	dev->SetRenderState(RGRS_CULLMODE, RGCULL_CCW);
 	Mesh.Draw();
 }
 
 void ZStencilLight::RenderStencil(const rvector& p, float raidus)
 {
-	LPDIRECT3DDEVICE9 dev = RGetDevice();
+	RGDevice* dev = RGetDevice();
  
-	dev->SetRenderState(D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
+	dev->SetRenderState(RGRS_STENCILFUNC, RGCMP_ALWAYS);
 
 	// update world matrix
 	rmatrix world;
@@ -126,26 +126,26 @@ void ZStencilLight::RenderStencil(const rvector& p, float raidus)
 	world._41 = p.x;
 	world._42 = p.y;
 	world._43 = p.z;
-	RSetTransform(D3DTS_WORLD, world);
+	RSetTransform(RGTS_WORLD, world);
 
 	if(bInverse)
 	{
-		dev->SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_INCR);
-		dev->SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
+		dev->SetRenderState(RGRS_STENCILPASS, RGSTENCILOP_INCR);
+		dev->SetRenderState(RGRS_CULLMODE, RGCULL_CCW);
 		Mesh.Draw();
 
-		dev->SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_DECR);
-		dev->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
+		dev->SetRenderState(RGRS_STENCILPASS, RGSTENCILOP_DECR);
+		dev->SetRenderState(RGRS_CULLMODE, RGCULL_CW);
 		Mesh.Draw();
 	}
 	else
 	{
-		dev->SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_INCR);
-		dev->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
+		dev->SetRenderState(RGRS_STENCILPASS, RGSTENCILOP_INCR);
+		dev->SetRenderState(RGRS_CULLMODE, RGCULL_CW);
 		Mesh.Draw();
 
-		dev->SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_DECR);
-		dev->SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
+		dev->SetRenderState(RGRS_STENCILPASS, RGSTENCILOP_DECR);
+		dev->SetRenderState(RGRS_CULLMODE, RGCULL_CCW);
 		Mesh.Draw();
 	}	
 	bInverse = false;
@@ -153,7 +153,7 @@ void ZStencilLight::RenderStencil(const rvector& p, float raidus)
  
 void ZStencilLight::RenderLight()
 {
-	LPDIRECT3DDEVICE9 dev = RGetDevice();
+	RGDevice* dev = RGetDevice();
 
 	static bool init = false;
 	if(!init)
@@ -174,52 +174,52 @@ void ZStencilLight::RenderLight()
 	}
 
  	RSetWBuffer(FALSE);
-	dev->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+	dev->SetRenderState(RGRS_SRCBLEND, RGBLEND_SRCALPHA);
 
-	dev->SetTextureStageState(0,D3DTSS_COLORARG1, D3DTA_TFACTOR);
-	dev->SetTextureStageState(0,D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-	dev->SetTextureStageState(0,D3DTSS_COLOROP, D3DTOP_MODULATE);
-	dev->SetTextureStageState(0,D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
-	dev->SetTextureStageState(0,D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
-	dev->SetTextureStageState(0,D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+	dev->SetTextureStageState(0,RGTSS_COLORARG1, RGTA_TFACTOR);
+	dev->SetTextureStageState(0,RGTSS_COLORARG2, RGTA_DIFFUSE);
+	dev->SetTextureStageState(0,RGTSS_COLOROP, RGTOP_MODULATE);
+	dev->SetTextureStageState(0,RGTSS_ALPHAARG1, RGTA_TFACTOR);
+	dev->SetTextureStageState(0,RGTSS_ALPHAARG2, RGTA_DIFFUSE);
+	dev->SetTextureStageState(0,RGTSS_ALPHAOP, RGTOP_MODULATE);
 
-  	dev->SetRenderState(D3DRS_TEXTUREFACTOR, 0x05FF7722);
+  	dev->SetRenderState(RGRS_TEXTUREFACTOR, 0x05FF7722);
 
-  	dev->SetRenderState(D3DRS_STENCILFUNC, D3DCMP_LESSEQUAL);
+  	dev->SetRenderState(RGRS_STENCILFUNC, RGCMP_LESSEQUAL);
 
 	dev->SetFVF( RTLVertexType );
-	dev->DrawPrimitiveUP( D3DPT_TRIANGLEFAN, 2, m_VBuffer, sizeof(RTLVertex) );
+	dev->DrawPrimitiveUP( RGPT_TRIANGLEFAN, 2, m_VBuffer, sizeof(RTLVertex) );
 
 	RSetWBuffer(TRUE);
 }
 
 void ZStencilLight::PostRender()
 {
-	LPDIRECT3DDEVICE9 pd3dDevice=RGetDevice();
+	RGDevice* pd3dDevice=RGetDevice();
 
-	pd3dDevice->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL );
+	pd3dDevice->SetRenderState(RGRS_ZFUNC, RGCMP_LESSEQUAL );
 
-	pd3dDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, false );
-	pd3dDevice->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
-	pd3dDevice->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ZERO);
-	pd3dDevice->SetRenderState(D3DRS_ZWRITEENABLE, true );
+	pd3dDevice->SetRenderState(RGRS_ALPHABLENDENABLE, false );
+	pd3dDevice->SetRenderState(RGRS_SRCBLEND, RGBLEND_ONE);
+	pd3dDevice->SetRenderState(RGRS_DESTBLEND, RGBLEND_ZERO);
+	pd3dDevice->SetRenderState(RGRS_ZWRITEENABLE, true );
 	pd3dDevice->SetTexture(0, nullptr);
 	pd3dDevice->SetTexture(1, nullptr);
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE );
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_SELECTARG1 );
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE );
-	pd3dDevice->SetTextureStageState( 1, D3DTSS_COLOROP,   D3DTOP_DISABLE );
-	pd3dDevice->SetTextureStageState( 1, D3DTSS_ALPHAOP,   D3DTOP_DISABLE );
-	pd3dDevice->SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
+	pd3dDevice->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_TEXTURE );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_COLORARG2, RGTA_DIFFUSE);
+	pd3dDevice->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_MODULATE );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_ALPHAOP,   RGTOP_SELECTARG1 );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_ALPHAARG2, RGTA_DIFFUSE );
+	pd3dDevice->SetTextureStageState( 1, RGTSS_COLOROP,   RGTOP_DISABLE );
+	pd3dDevice->SetTextureStageState( 1, RGTSS_ALPHAOP,   RGTOP_DISABLE );
+	pd3dDevice->SetRenderState(RGRS_CULLMODE, RGCULL_CCW);
 
-	pd3dDevice->SetSamplerState( 0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP );
-	pd3dDevice->SetSamplerState( 0, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP );
+	pd3dDevice->SetSamplerState( 0, RGSAMP_ADDRESSU, RGTADDRESS_WRAP );
+	pd3dDevice->SetSamplerState( 0, RGSAMP_ADDRESSV, RGTADDRESS_WRAP );
 
-	pd3dDevice->SetFVF(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1 );
+	pd3dDevice->SetFVF(RGFVF_XYZ | RGFVF_NORMAL | RGFVF_TEX1 );
 
-	pd3dDevice->SetRenderState(D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
+	pd3dDevice->SetRenderState(RGRS_STENCILFUNC, RGCMP_ALWAYS);
 } 
 
 void ZStencilLight::Render()
@@ -232,8 +232,8 @@ void ZStencilLight::Render()
 		LightSource* pLS = iter->second;
 		if(!isInViewFrustum(pLS->pos, RGetViewFrustum())) continue;
 
-		D3DLIGHT9 light;
-		light.Type			= D3DLIGHT_POINT;
+		RGLight light;
+		light.Type			= RGLIGHT_POINT;
 		light.Ambient.r		= 0.1f;
 		light.Ambient.g		= 0.1f;
 		light.Ambient.b		= 0.1f;

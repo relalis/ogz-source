@@ -2,7 +2,7 @@
 #include "MXml.h"
 #include "MEmblemMgr.h"
 #include "FileInfo.h"
-#include <shlwapi.h>
+
 #include "ZFilePath.h"
 #include "ZPost.h"
 #include "MUrl.h"

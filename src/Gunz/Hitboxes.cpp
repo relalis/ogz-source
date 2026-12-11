@@ -9,8 +9,8 @@ static const int nMassiveVertices = 100;
 void HitboxManager::Create()
 {
 	static const int size = (nSlashVertices + nMassiveVertices + 2) * sizeof(Vertex);
-	if (FAILED(RGetDevice()->CreateVertexBuffer(size, 0, D3DFVF_XYZ,
-		D3DPOOL_MANAGED, MakeWriteProxy(pVB), NULL)))
+	if (FAILED(RGetDevice()->CreateVertexBuffer(size, 0, RGFVF_XYZ,
+		RGPOOL_MANAGED, MakeWriteProxy(pVB), NULL)))
 	{
 		MLog("HitboxManager::HitboxManager() - Failed to create vertex buffer\n");
 		return;
@@ -137,17 +137,17 @@ void HitboxManager::Draw()
 	if (!Enabled())
 		return;
 
-	RGetDevice()->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
-	RGetDevice()->SetRenderState(D3DRS_LIGHTING, FALSE);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_CONSTANT);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_CONSTANT);
-	RGetDevice()->SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
-	RGetDevice()->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-	RGetDevice()->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+	RGetDevice()->SetRenderState(RGRS_ALPHABLENDENABLE, TRUE);
+	RGetDevice()->SetRenderState(RGRS_LIGHTING, FALSE);
+	RGetDevice()->SetTextureStageState(0, RGTSS_COLOROP, RGTOP_SELECTARG1);
+	RGetDevice()->SetTextureStageState(0, RGTSS_COLORARG1, RGTA_CONSTANT);
+	RGetDevice()->SetTextureStageState(0, RGTSS_ALPHAOP, RGTOP_SELECTARG1);
+	RGetDevice()->SetTextureStageState(0, RGTSS_ALPHAARG1, RGTA_CONSTANT);
+	RGetDevice()->SetRenderState(RGRS_BLENDOP, RGBLENDOP_ADD);
+	RGetDevice()->SetRenderState(RGRS_SRCBLEND, RGBLEND_SRCALPHA);
+	RGetDevice()->SetRenderState(RGRS_DESTBLEND, RGBLEND_INVSRCALPHA);
 	RGetDevice()->SetTexture(0, NULL);
-	RGetDevice()->SetFVF(D3DFVF_XYZ);
+	RGetDevice()->SetFVF(RGFVF_XYZ);
 
 	RGetDevice()->SetStreamSource(0, pVB.get(), 0, sizeof(Vertex));
 
@@ -162,18 +162,18 @@ void HitboxManager::Draw()
 
 		MakeWorldMatrix(&mat, Char.GetPosition(), HDir, rvector(0, 0, 1));
 
-		RSetTransform(D3DTS_WORLD, mat);
+		RSetTransform(RGTS_WORLD, mat);
 
-		RGetDevice()->SetTextureStageState(0, D3DTSS_CONSTANT, 0x20FF0000);
+		RGetDevice()->SetTextureStageState(0, RGTSS_CONSTANT, 0x20FF0000);
 
-		RGetDevice()->DrawPrimitive(D3DPT_TRIANGLEFAN, 0, nSlashVertices - 3);
+		RGetDevice()->DrawPrimitive(RGPT_TRIANGLEFAN, 0, nSlashVertices - 3);
 
-		RGetDevice()->SetTextureStageState(0, D3DTSS_CONSTANT, 0x10FF0000);
+		RGetDevice()->SetTextureStageState(0, RGTSS_CONSTANT, 0x10FF0000);
 
-		RGetDevice()->DrawPrimitive(D3DPT_TRIANGLEFAN, nSlashVertices, nMassiveVertices - 3);
+		RGetDevice()->DrawPrimitive(RGPT_TRIANGLEFAN, nSlashVertices, nMassiveVertices - 3);
 
-		RGetDevice()->SetTextureStageState(0, D3DTSS_CONSTANT, 0xFF000080);
-		RGetDevice()->DrawPrimitive(D3DPT_LINESTRIP, nSlashVertices + nMassiveVertices, 1);
+		RGetDevice()->SetTextureStageState(0, RGTSS_CONSTANT, 0xFF000080);
+		RGetDevice()->DrawPrimitive(RGPT_LINESTRIP, nSlashVertices + nMassiveVertices, 1);
 	}
 }
 

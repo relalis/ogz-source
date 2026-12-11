@@ -208,11 +208,11 @@ void Patch::RecursRender( TriTreeNode *tri, int leftX, int leftY, int rightX, in
 	RGetDevice()->SetFVF(RSLFVF);
 	RGetDevice()->SetStreamSource(0,Landscape::m_pVertexBuffer,0,sizeof(LITVERTEX));
 	RGetDevice()->SetIndices(Landscape::m_pIndexBuffer);
-			HRESULT hr=RGetDevice()->DrawIndexedPrimitive(D3DPT_LINELIST,0,0,Landscape::m_nVertices,0,Landscape::m_nIndicies/2);
-			MASSERT(hr==D3D_OK);
+			HRESULT hr=RGetDevice()->DrawIndexedPrimitive(RGPT_LINELIST,0,0,Landscape::m_nVertices,0,Landscape::m_nIndicies/2);
+			MASSERT(hr==RG_OK);
 			Landscape::m_nIndicies=0;
 	Landscape::m_pVertexBuffer->Lock(NULL,VERTEXMAX*sizeof(LITVERTEX),(VOID**)&Landscape::m_pVertices,NULL);
-	Landscape::m_pIndexBuffer->Lock(NULL,INDEXMAX*sizeof(WORD),(VOID**)&Landscape::m_pIndicies,D3DLOCK_DISCARD);
+	Landscape::m_pIndexBuffer->Lock(NULL,INDEXMAX*sizeof(WORD),(VOID**)&Landscape::m_pIndicies,RGLOCK_DISCARD);
 		}
 
 		MASSERT(Landscape::m_nIndicies<INDEXMAX);
@@ -227,7 +227,7 @@ void Patch::RecursRender( TriTreeNode *tri, int leftX, int leftY, int rightX, in
 		verts[2].Diffuse=0xff;
 
 		RGetDevice()->SetFVF(RSLFVF);
-		RGetDevice()->DrawPrimitiveUP(D3DPT_LINESTRIP,3,verts,sizeof(LITVERTEX));
+		RGetDevice()->DrawPrimitiveUP(RGPT_LINESTRIP,3,verts,sizeof(LITVERTEX));
 #endif
 
 	}
@@ -426,12 +426,12 @@ void Patch::Tessellate()
 //
 void Patch::Render()
 {
-	RSetTransform(D3DTS_WORLD,
+	RSetTransform(RGTS_WORLD,
 		unmove(TranslationMatrix({static_cast<float>(m_WorldX), static_cast<float>(m_WorldY), 0 })));
 
 #ifdef USEVB
 	Landscape::m_nIndicies=0;
-	Landscape::m_pIndexBuffer->Lock(NULL,INDEXMAX*sizeof(WORD),(VOID**)&Landscape::m_pIndicies,D3DLOCK_DISCARD);
+	Landscape::m_pIndexBuffer->Lock(NULL,INDEXMAX*sizeof(WORD),(VOID**)&Landscape::m_pIndicies,RGLOCK_DISCARD);
 	Landscape::m_pVertexBuffer->Lock(NULL,VERTEXMAX*sizeof(LITVERTEX),(VOID**)&Landscape::m_pVertices,NULL);
 #endif
 
@@ -456,8 +456,8 @@ void Patch::Render()
 		RGetDevice()->SetFVF(RSLFVF);
 		RGetDevice()->SetStreamSource(0,Landscape::m_pVertexBuffer, 0,sizeof(LITVERTEX));
 		RGetDevice()->SetIndices(Landscape::m_pIndexBuffer);
-		HRESULT hr=RGetDevice()->DrawIndexedPrimitive(D3DPT_LINELIST,0,0,Landscape::m_nVertices,0,Landscape::m_nIndicies/2);
-		MASSERT(hr==D3D_OK);
+		HRESULT hr=RGetDevice()->DrawIndexedPrimitive(RGPT_LINELIST,0,0,Landscape::m_nVertices,0,Landscape::m_nIndicies/2);
+		MASSERT(hr==RG_OK);
 	}
 #endif
 
@@ -472,11 +472,11 @@ void Patch::Render()
 //
 int         Landscape::m_NextTriNode;
 TriTreeNode Landscape::m_TriPool[POOL_SIZE];
-LPDIRECT3DVERTEXBUFFER9 Landscape::m_pVertexBuffer = NULL;
+RGVertexBuffer* Landscape::m_pVertexBuffer = NULL;
 WORD Landscape::m_nVertices=0;
 LITVERTEX *Landscape::m_pVertices;
 
-LPDIRECT3DINDEXBUFFER9 Landscape::m_pIndexBuffer=NULL;
+RGIndexBuffer* Landscape::m_pIndexBuffer=NULL;
 int Landscape::m_nIndicies=0;
 WORD *Landscape::m_pIndicies=0;
 
@@ -516,7 +516,7 @@ TriTreeNode *Landscape::AllocateTri()
 //
 void Landscape::Init(unsigned char *hMap)
 {
-	D3DCAPS9 caps; 
+	RGCaps caps; 
 	RGetDevice()->GetDeviceCaps(&caps);
 	int nMaxCount=caps.MaxPrimitiveCount;
 
@@ -537,11 +537,11 @@ void Landscape::Init(unsigned char *hMap)
 			patch->ComputeBoundingBox();
 		}
 #ifdef USEVB
-	HRESULT hr=RGetDevice()->CreateVertexBuffer(sizeof(LITVERTEX)*VERTEXMAX,D3DUSAGE_DYNAMIC,RSLFVF,D3DPOOL_DEFAULT,&m_pVertexBuffer,NULL);
-	MASSERT(hr==D3D_OK);
+	HRESULT hr=RGetDevice()->CreateVertexBuffer(sizeof(LITVERTEX)*VERTEXMAX,RGUSAGE_DYNAMIC,RSLFVF,RGPOOL_DEFAULT,&m_pVertexBuffer,NULL);
+	MASSERT(hr==RG_OK);
 
-	hr=RGetDevice()->CreateIndexBuffer(sizeof(WORD)*INDEXMAX,D3DUSAGE_DYNAMIC,D3DFMT_INDEX16,D3DPOOL_DEFAULT,&m_pIndexBuffer,NULL);
-	MASSERT(hr==D3D_OK);
+	hr=RGetDevice()->CreateIndexBuffer(sizeof(WORD)*INDEXMAX,RGUSAGE_DYNAMIC,RGFMT_INDEX16,RGPOOL_DEFAULT,&m_pIndexBuffer,NULL);
+	MASSERT(hr==RG_OK);
 #endif
 }
 

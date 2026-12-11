@@ -1,6 +1,8 @@
 #include "RAniEventInfo.h"
 #include "MXml.h"
 
+using namespace RealSpace2;
+
 const RAniNameEventSet* RAniIDEventSet::GetAniNameEventSet(const char* AnimationName) const
 {
 	for (auto& e : AniIDEventSet)

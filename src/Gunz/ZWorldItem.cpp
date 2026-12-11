@@ -322,7 +322,7 @@ void ZWorldItemManager::Draw(int mode,float height,bool bWaterMap)//임시..
 	ZWorldItem* pWorldItem	= 0;
 
 	RSetWBuffer( TRUE );
-	RGetDevice()->SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+	RGetDevice()->SetRenderState(RGRS_ZWRITEENABLE, TRUE);
 
 	float _h = 0.f;
 
@@ -373,7 +373,7 @@ void ZWorldItemManager::Draw()
 	ZWorldItem* pWorldItem	= 0;
 
 	RSetWBuffer( TRUE );
-	RGetDevice()->SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+	RGetDevice()->SetRenderState(RGRS_ZWRITEENABLE, TRUE);
 
 	for( WIL_Iterator iter = mItemList.begin(); iter != mItemList.end(); ++iter )
 	{

@@ -47,13 +47,13 @@ public:
 
 	void SetScreenSpaceVertexDeclaration();
 
-	D3DPtr<IDirect3DVertexShader9> DeferredVS;
-	D3DPtr<IDirect3DPixelShader9> DeferredPS;
-	D3DPtr<IDirect3DVertexShader9> PointLightVS;
-	D3DPtr<IDirect3DPixelShader9> PointLightPS;
-	D3DPtr<IDirect3DVertexShader9> DepthCopyVS;
-	D3DPtr<IDirect3DPixelShader9> DepthCopyPS;
-	D3DPtr<IDirect3DPixelShader9> VisualizeLinearDepthPS;
+	RGPtr<RGVertexShader> DeferredVS;
+	RGPtr<RGPixelShader> DeferredPS;
+	RGPtr<RGVertexShader> PointLightVS;
+	RGPtr<RGPixelShader> PointLightPS;
+	RGPtr<RGVertexShader> DepthCopyVS;
+	RGPtr<RGPixelShader> DepthCopyPS;
+	RGPtr<RGPixelShader> VisualizeLinearDepthPS;
 
 	bool ShowRTsEnabled{};
 	PostProcessManager PostProcess;
@@ -80,8 +80,8 @@ private:
 	v3 LightPos;
 	v3 LightDir;
 
-	D3DPtr<IDirect3DVertexDeclaration9> VertexDeclaration;
-	D3DPtr<IDirect3DVertexDeclaration9> ScreenSpaceVertexDeclaration;
+	RGPtr<RGVertexDeclaration> VertexDeclaration;
+	RGPtr<RGVertexDeclaration> ScreenSpaceVertexDeclaration;
 
 	enum class RTType
 	{
@@ -91,11 +91,11 @@ private:
 		Ambient,
 		Max,
 	};
-	D3DPtr<IDirect3DTexture9> RTs[static_cast<size_t>(RTType::Max)];
+	RGPtr<RGTexture> RTs[static_cast<size_t>(RTType::Max)];
 	auto& GetRT(RTType Index) const { return RTs[static_cast<size_t>(Index)]; }
 
-	D3DPtr<IDirect3DSurface9> OrigRT;
-	D3DPtr<IDirect3DSurface9> OrigDepthSurface;
+	RGPtr<RGSurface> OrigRT;
+	RGPtr<RGSurface> OrigDepthSurface;
 };
 
 void DrawQuad(const v2& p1, const v2& p2);

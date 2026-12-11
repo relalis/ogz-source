@@ -25,12 +25,12 @@ _NAMESPACE_REALSPACE2_BEGIN
 
 static auto CreateScreenSpaceVertexDeclaration()
 {
-	D3DPtr<IDirect3DVertexDeclaration9> Decl;
+	RGPtr<RGVertexDeclaration> Decl;
 
-	D3DVERTEXELEMENT9 Elements[] = {
-		{ 0, 0, D3DDECLTYPE_FLOAT4, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITIONT, 0 },
-		{ 0, sizeof(float) * 4, D3DDECLTYPE_FLOAT2, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 0 },
-		D3DDECL_END()
+	RGVertexElement Elements[] = {
+		{ 0, 0, RGDECLTYPE_FLOAT4, RGDECLMETHOD_DEFAULT, RGDECLUSAGE_POSITIONT, 0 },
+		{ 0, sizeof(float) * 4, RGDECLTYPE_FLOAT2, RGDECLMETHOD_DEFAULT, RGDECLUSAGE_TEXCOORD, 0 },
+		RGDECL_END()
 	};
 
 	RGetDevice()->CreateVertexDeclaration(Elements, MakeWriteProxy(Decl));
@@ -41,7 +41,7 @@ static auto CreateScreenSpaceVertexDeclaration()
 Renderer::Renderer()
 	: LightPos{ 0, 0, 100 }, NearZ{ DEFAULT_NEAR_Z }, FarZ{ DEFAULT_FAR_Z }
 {
-	if (!GetRS2().UsingD3D9())
+	if (!GetRS2().UsingGfx())
 		return;
 
 	SetTransform(TransformType::World, GetIdentityMatrix());
@@ -63,13 +63,13 @@ void Renderer::CreateTextures()
 	{
 		auto& RT = RTs[i];
 
-		D3DFORMAT Format = i == static_cast<size_t>(RTType::LinearDepth) ? D3DFMT_R32F : D3DFMT_A8R8G8B8;
+		RGFORMAT Format = i == static_cast<size_t>(RTType::LinearDepth) ? RGFMT_R32F : RGFMT_A8R8G8B8;
 
 		auto hr = RGetDevice()->CreateTexture(
 			RGetScreenWidth(), RGetScreenHeight(),
-			1, D3DUSAGE_RENDERTARGET,
+			1, RGUSAGE_RENDERTARGET,
 			Format,
-			D3DPOOL_DEFAULT,
+			RGPOOL_DEFAULT,
 			MakeWriteProxy(RT),
 			nullptr);
 		if (FAILED(hr))
@@ -157,7 +157,7 @@ void Renderer::BeginLighting()
 	RGetDevice()->GetRenderTarget(0, MakeWriteProxy(OrigRT));
 	for (size_t i{}; i < std::size(RTs); ++i)
 	{
-		D3DPtr<IDirect3DSurface9> Surface;
+		RGPtr<RGSurface> Surface;
 		RTs[i]->GetSurfaceLevel(0, MakeWriteProxy(Surface));
 		RGetDevice()->SetRenderTarget(i, Surface.get());
 	}
@@ -218,10 +218,10 @@ void DrawQuad(const v2& p1, const v2& p2)
 		{ p2.x - 0.5f, p1.y - 0.5f, 0, 1, 1, 0 },
 	};
 
-	RGetDevice()->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
-	RGetDevice()->SetFVF(D3DFVF_XYZRHW | D3DFVF_TEX1);
+	RGetDevice()->SetRenderState(RGRS_CULLMODE, RGCULL_NONE);
+	RGetDevice()->SetFVF(RGFVF_XYZRHW | RGFVF_TEX1);
 
-	RGetDevice()->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, &Vertices, sizeof(VertexType));
+	RGetDevice()->DrawPrimitiveUP(RGPT_TRIANGLEFAN, 2, &Vertices, sizeof(VertexType));
 }
 
 void DrawFullscreenQuad()
@@ -231,7 +231,7 @@ void DrawFullscreenQuad()
 	DrawQuad({ 0, 0 }, { Width, Height });
 }
 
-static void DrawAmbient(LPDIRECT3DTEXTURE9 Ambient)
+static void DrawAmbient(RGTexture* Ambient)
 {
 	RGetDevice()->SetTexture(0, Ambient);
 	DrawFullscreenQuad();
@@ -256,13 +256,13 @@ void Renderer::DrawLighting(const std::vector<RLIGHT>& Lights)
 	RGetDevice()->SetPixelShader(nullptr);
 
 	// Enable additive blending
-	RGetDevice()->SetRenderState(D3DRS_ALPHABLENDENABLE, true);
-	RGetDevice()->SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
-	RGetDevice()->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
-	RGetDevice()->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+	RGetDevice()->SetRenderState(RGRS_ALPHABLENDENABLE, true);
+	RGetDevice()->SetRenderState(RGRS_BLENDOP, RGBLENDOP_ADD);
+	RGetDevice()->SetRenderState(RGRS_SRCBLEND, RGBLEND_ONE);
+	RGetDevice()->SetRenderState(RGRS_DESTBLEND, RGBLEND_ONE);
 	// Disable depth writing and testing
-	RGetDevice()->SetRenderState(D3DRS_ZWRITEENABLE, false);
-	RGetDevice()->SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+	RGetDevice()->SetRenderState(RGRS_ZWRITEENABLE, false);
+	RGetDevice()->SetRenderState(RGRS_ZENABLE, RGZB_FALSE);
 
 	DrawAmbient(GetRT(RTType::Ambient).get());
 
@@ -280,7 +280,7 @@ void Renderer::DrawLighting(const std::vector<RLIGHT>& Lights)
 	SetShaderFloat(LightingShaderConstant::Near, GetNearZ());
 	SetShaderFloat(LightingShaderConstant::Far, GetFarZ());
 
-	RGetDevice()->SetFVF(D3DFVF_XYZ);
+	RGetDevice()->SetFVF(RGFVF_XYZ);
 
 	for (auto& Light : Lights)
 	{
@@ -293,23 +293,23 @@ void Renderer::DrawLighting(const std::vector<RLIGHT>& Lights)
 
 		if (Magnitude(pos) < Light.fAttnEnd * 1.3 + GetNearZ())
 		{
-			RGetDevice()->SetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
-			RGetDevice()->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
+			RGetDevice()->SetRenderState(RGRS_ZENABLE, RGZB_FALSE);
+			RGetDevice()->SetRenderState(RGRS_CULLMODE, RGCULL_CW);
 		}
 		else
 		{
-			RGetDevice()->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
-			RGetDevice()->SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
+			RGetDevice()->SetRenderState(RGRS_ZENABLE, RGZB_TRUE);
+			RGetDevice()->SetRenderState(RGRS_CULLMODE, RGCULL_CCW);
 		}
 
-		RGetDevice()->DrawPrimitiveUP(D3DPT_TRIANGLELIST,
+		RGetDevice()->DrawPrimitiveUP(RGPT_TRIANGLELIST,
 			rsx::data::nvert / 3, rsx::data::sphere, 3 * sizeof(float));
 	}
 
 	// Reset states
-	RGetDevice()->SetRenderState(D3DRS_ALPHABLENDENABLE, false);
-	RGetDevice()->SetRenderState(D3DRS_ZWRITEENABLE, true);
-	RGetDevice()->SetRenderState(D3DRS_ZENABLE, true);
+	RGetDevice()->SetRenderState(RGRS_ALPHABLENDENABLE, false);
+	RGetDevice()->SetRenderState(RGRS_ZWRITEENABLE, true);
+	RGetDevice()->SetRenderState(RGRS_ZENABLE, true);
 
 	RGetDevice()->SetVertexShader(nullptr);
 	RGetDevice()->SetPixelShader(nullptr);

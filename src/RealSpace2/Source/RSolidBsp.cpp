@@ -27,11 +27,11 @@ rvector	RSolidBspNode::impact;
 rplane	RSolidBspNode::impactPlane;
 
 #ifndef _PUBLISH
-#ifdef _WIN32
+#ifdef RS_CLIENT
 void RSolidBspNode::DrawPolygon()
 {
 	if(nPolygon && !m_bSolid)
-		RGetDevice()->DrawPrimitiveUP(D3DPT_TRIANGLELIST,nPolygon,pVertices,sizeof(rvector));
+		RGetDevice()->DrawPrimitiveUP(RGPT_TRIANGLELIST,nPolygon,pVertices,sizeof(rvector));
 
 	if(m_pPositive)
 		m_pPositive->DrawPolygon();
@@ -51,7 +51,7 @@ void RSolidBspNode::DrawPolygonWireframe()
 			memcpy(&v,&pVertices[i*3],3*sizeof(rvector));
 			v[3]=v[0];
 
-			RGetDevice()->DrawPrimitiveUP(D3DPT_LINESTRIP,3,&v,sizeof(rvector));
+			RGetDevice()->DrawPrimitiveUP(RGPT_LINESTRIP,3,&v,sizeof(rvector));
 		}
 	}
 
@@ -74,7 +74,7 @@ void RSolidBspNode::DrawPolygonNormal()
 
 			v[0]=center;
 			v[1]=center+pNormals[i]*50.f;
-			RGetDevice()->DrawPrimitiveUP(D3DPT_LINESTRIP,1,&v,sizeof(rvector));
+			RGetDevice()->DrawPrimitiveUP(RGPT_LINESTRIP,1,&v,sizeof(rvector));
 		}
 	}
 
@@ -89,7 +89,7 @@ void RSolidBspNode::DrawPolygonNormal()
 void RSolidBspNode::DrawSolidPolygon()
 {
 	if(nPolygon && m_bSolid)
-		RGetDevice()->DrawPrimitiveUP(D3DPT_TRIANGLELIST,nPolygon,pVertices,sizeof(rvector));
+		RGetDevice()->DrawPrimitiveUP(RGPT_TRIANGLELIST,nPolygon,pVertices,sizeof(rvector));
 
 	if(m_pPositive)
 		m_pPositive->DrawSolidPolygon();
@@ -109,7 +109,7 @@ void RSolidBspNode::DrawSolidPolygonWireframe()
 			memcpy(&v,&pVertices[i*3],3*sizeof(rvector));
 			v[3]=v[0];
 
-			RGetDevice()->DrawPrimitiveUP(D3DPT_LINESTRIP,3,&v,sizeof(rvector));
+			RGetDevice()->DrawPrimitiveUP(RGPT_LINESTRIP,3,&v,sizeof(rvector));
 		}
 	}
 
@@ -132,7 +132,7 @@ void RSolidBspNode::DrawSolidPolygonNormal()
 
 			v[0]=center;
 			v[1]=center+pNormals[i]*50.f;
-			RGetDevice()->DrawPrimitiveUP(D3DPT_LINESTRIP,1,&v,sizeof(rvector));
+			RGetDevice()->DrawPrimitiveUP(RGPT_LINESTRIP,1,&v,sizeof(rvector));
 		}
 	}
 
@@ -148,21 +148,21 @@ void RSolidBspNode::DrawPos(const rvector &pos)
 {
 	if(nPolygon) {
 		if((GetGlobalTimeMS()/500) %2 == 0) {
-			RGetDevice()->SetFVF( D3DFVF_XYZ );
-			RGetDevice()->SetRenderState(D3DRS_ZENABLE, FALSE );
-			RGetDevice()->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TFACTOR);
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_SELECTARG1 );
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_SELECTARG1 );
-			RGetDevice()->SetTextureStageState( 1, D3DTSS_COLOROP,   D3DTOP_DISABLE );
-			RGetDevice()->SetTextureStageState( 1, D3DTSS_ALPHAOP,   D3DTOP_DISABLE );
-			RGetDevice()->SetRenderState(D3DRS_TEXTUREFACTOR ,   0xff00ffff);
-			RGetDevice()->DrawPrimitiveUP(D3DPT_TRIANGLELIST,nPolygon,pVertices,sizeof(rvector));
+			RGetDevice()->SetFVF( RGFVF_XYZ );
+			RGetDevice()->SetRenderState(RGRS_ZENABLE, FALSE );
+			RGetDevice()->SetRenderState(RGRS_CULLMODE, RGCULL_NONE);
+			RGetDevice()->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_TFACTOR);
+			RGetDevice()->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_SELECTARG1 );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAARG1, RGTA_TFACTOR);
+			RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAOP,   RGTOP_SELECTARG1 );
+			RGetDevice()->SetTextureStageState( 1, RGTSS_COLOROP,   RGTOP_DISABLE );
+			RGetDevice()->SetTextureStageState( 1, RGTSS_ALPHAOP,   RGTOP_DISABLE );
+			RGetDevice()->SetRenderState(RGRS_TEXTUREFACTOR ,   0xff00ffff);
+			RGetDevice()->DrawPrimitiveUP(RGPT_TRIANGLELIST,nPolygon,pVertices,sizeof(rvector));
 
 			float fSize=10.f;
-			RGetDevice()->SetRenderState(D3DRS_POINTSIZE,   *(DWORD*)&fSize);
-			RGetDevice()->DrawPrimitiveUP(D3DPT_POINTLIST,nPolygon*3,pVertices,sizeof(rvector));
+			RGetDevice()->SetRenderState(RGRS_POINTSIZE,   *(DWORD*)&fSize);
+			RGetDevice()->DrawPrimitiveUP(RGPT_POINTLIST,nPolygon*3,pVertices,sizeof(rvector));
 		}
 		return;
 	}
@@ -180,22 +180,22 @@ void RSolidBspNode::DrawPlaneVertices(const rplane &plane)
 {
 	if(nPolygon) {
 		if((GetGlobalTimeMS()/500) %2 == 0) {
-			RGetDevice()->SetFVF( D3DFVF_XYZ );
-			RGetDevice()->SetRenderState(D3DRS_ZENABLE, FALSE );
-			RGetDevice()->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TFACTOR);
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_SELECTARG1 );
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_SELECTARG1 );
-			RGetDevice()->SetTextureStageState( 1, D3DTSS_COLOROP,   D3DTOP_DISABLE );
-			RGetDevice()->SetTextureStageState( 1, D3DTSS_ALPHAOP,   D3DTOP_DISABLE );
+			RGetDevice()->SetFVF( RGFVF_XYZ );
+			RGetDevice()->SetRenderState(RGRS_ZENABLE, FALSE );
+			RGetDevice()->SetRenderState(RGRS_CULLMODE, RGCULL_NONE);
+			RGetDevice()->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_TFACTOR);
+			RGetDevice()->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_SELECTARG1 );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAARG1, RGTA_TFACTOR);
+			RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAOP,   RGTOP_SELECTARG1 );
+			RGetDevice()->SetTextureStageState( 1, RGTSS_COLOROP,   RGTOP_DISABLE );
+			RGetDevice()->SetTextureStageState( 1, RGTSS_ALPHAOP,   RGTOP_DISABLE );
 
 			float fSize=10.f;
-			RGetDevice()->SetRenderState(D3DRS_POINTSIZE,   *(DWORD*)&fSize);
+			RGetDevice()->SetRenderState(RGRS_POINTSIZE,   *(DWORD*)&fSize);
 			for(int i=0;i<nPolygon*3;i++)
 			{
 				if (abs(DotProduct(plane, pVertices[i])) < 5.f)
-					RGetDevice()->DrawPrimitiveUP(D3DPT_POINTLIST,1,pVertices+i,sizeof(rvector));
+					RGetDevice()->DrawPrimitiveUP(RGPT_POINTLIST,1,pVertices+i,sizeof(rvector));
 			}
 		}
 		return;

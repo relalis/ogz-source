@@ -28,7 +28,9 @@ struct rquaternion;
 #include <cstring>
 #include <cassert>
 #include <cstddef>
+#ifndef _stricmp
 inline int _stricmp(const char* a, const char* b) { return strcasecmp(a, b); }
+#endif
 #define _ASSERT assert
 #ifndef __cpp_lib_nonmember_container_access
 namespace std {

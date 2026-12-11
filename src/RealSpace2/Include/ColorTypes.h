@@ -2,7 +2,7 @@
 
 #include "GlobalTypes.h"
 
-typedef struct _D3DCOLORVALUE D3DCOLORVALUE;
+struct RGColorValue;
 
 struct color_r32
 {
@@ -23,7 +23,7 @@ struct color_r32
 		b{ arr[3] }
 	{}
 
-	explicit operator D3DCOLORVALUE() const;
+	explicit operator RGColorValue() const;
 	explicit operator u32() const;
 
 	color_r32& operator +=(const color_r32& rhs) {

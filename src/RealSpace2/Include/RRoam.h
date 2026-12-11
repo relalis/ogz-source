@@ -10,7 +10,7 @@ typedef struct _LITVERTEX {
 	DWORD Specular;  // specular color    
 	float tu1, tv1;  // texture coordinates
 } LITVERTEX, *LPLITVERTEX; 
-#define RSLFVF	( D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1 )
+#define RSLFVF	( RGFVF_XYZ | RGFVF_DIFFUSE | RGFVF_SPECULAR | RGFVF_TEX1 )
 
 // Depth of variance tree: should be near SQRT(PATCH_SIZE) + 1
 #define VARIANCE_DEPTH (9)
@@ -99,11 +99,11 @@ class Landscape
 {
 	friend Patch;
 protected:
-	static LPDIRECT3DVERTEXBUFFER9 m_pVertexBuffer;
+	static RGVertexBuffer* m_pVertexBuffer;
 	static WORD m_nVertices;
 	static LITVERTEX *m_pVertices;
 
-	static LPDIRECT3DINDEXBUFFER9 m_pIndexBuffer;
+	static RGIndexBuffer* m_pIndexBuffer;
 	static int m_nIndicies;
 	static WORD *m_pIndicies;
 

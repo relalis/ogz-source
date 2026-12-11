@@ -45,24 +45,24 @@ ZEFFECTSHADOWITEM* ZEffectShadowList::Add(rmatrix& m,DWORD _color)
 
 void ZEffectShadowList::BeginState()
 {
-	LPDIRECT3DDEVICE9 pDev = RGetDevice();
+	RGDevice* pDev = RGetDevice();
 
-	pDev->SetRenderState(D3DRS_LIGHTING, FALSE );
+	pDev->SetRenderState(RGRS_LIGHTING, FALSE );
 
-	pDev->SetRenderState(D3DRS_ALPHABLENDENABLE,TRUE);
-	pDev->SetRenderState(D3DRS_SRCBLEND,D3DBLEND_SRCALPHA );
-	pDev->SetRenderState(D3DRS_DESTBLEND,D3DBLEND_INVSRCALPHA );
+	pDev->SetRenderState(RGRS_ALPHABLENDENABLE,TRUE);
+	pDev->SetRenderState(RGRS_SRCBLEND,RGBLEND_SRCALPHA );
+	pDev->SetRenderState(RGRS_DESTBLEND,RGBLEND_INVSRCALPHA );
 
-	pDev->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE );
-	pDev->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-	pDev->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE );
+	pDev->SetTextureStageState(0, RGTSS_COLOROP, RGTOP_MODULATE );
+	pDev->SetTextureStageState(0, RGTSS_COLORARG1, RGTA_TEXTURE );
+	pDev->SetTextureStageState(0, RGTSS_COLORARG2, RGTA_DIFFUSE );
 
-	pDev->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE );
-	pDev->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_TEXTURE );
-	pDev->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
-//	pDev->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_TFACTOR );
+	pDev->SetTextureStageState(0, RGTSS_ALPHAARG1, RGTA_DIFFUSE );
+	pDev->SetTextureStageState(0, RGTSS_ALPHAARG2, RGTA_TEXTURE );
+	pDev->SetTextureStageState(0, RGTSS_ALPHAOP, RGTOP_MODULATE);
+//	pDev->SetTextureStageState(0, RGTSS_ALPHAARG2, RGTA_TFACTOR );
 
-	pDev->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+	pDev->SetRenderState(RGRS_ZWRITEENABLE, FALSE);
 	RSetWBuffer(true);
 
 	ZEffectBase::BeginState();
@@ -70,7 +70,7 @@ void ZEffectShadowList::BeginState()
 
 void ZEffectShadowList::EndState()
 {
-	RGetDevice()->SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+	RGetDevice()->SetRenderState(RGRS_ZWRITEENABLE, TRUE);
 }
 
 void ZEffectShadowList::Update(float fElapsed)
@@ -104,7 +104,7 @@ bool ZEffectShadowList::Draw()
 		BYTE* pVertices;
 
 		if( FAILED( hr = m_pVB->Lock( m_dwBase * sizeof(ZEFFECTCUSTOMVERTEX) * 4, dwThisNum * sizeof(ZEFFECTCUSTOMVERTEX) * 4,
-			(VOID**)&pVertices, m_dwBase ? D3DLOCK_NOOVERWRITE : D3DLOCK_DISCARD ) ) )
+			(VOID**)&pVertices, m_dwBase ? RGLOCK_NOOVERWRITE : RGLOCK_DISCARD ) ) )
 		{
 			return false;
 		}
@@ -112,7 +112,7 @@ bool ZEffectShadowList::Draw()
 		BYTE *pInd;
 
 		if( FAILED( hr = m_pIB->Lock( m_dwBase * sizeof(WORD) * 6, dwThisNum * sizeof(WORD) * 6,
-			(VOID**)&pInd, m_dwBase ? D3DLOCK_NOOVERWRITE : D3DLOCK_DISCARD ) ) )
+			(VOID**)&pInd, m_dwBase ? RGLOCK_NOOVERWRITE : RGLOCK_DISCARD ) ) )
 		{
 			return false;
 		}
@@ -161,7 +161,7 @@ bool ZEffectShadowList::Draw()
 		m_pVB->Unlock();
 		m_pIB->Unlock();
 
-		if(FAILED( hr = RGetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLELIST,0,m_dwBase*4,dwThisNum*4,m_dwBase*6,dwThisNum*2) ))
+		if(FAILED( hr = RGetDevice()->DrawIndexedPrimitive(RGPT_TRIANGLELIST,0,m_dwBase*4,dwThisNum*4,m_dwBase*6,dwThisNum*2) ))
 			return false;
 
 		m_dwBase+=dwThisNum;
@@ -340,30 +340,30 @@ void ZEffectBillboardList::Update(float fElapsed)
 
 void ZEffectBillboardList::BeginState()
 {
-	LPDIRECT3DDEVICE9 pDevice = RGetDevice();
+	RGDevice* pDevice = RGetDevice();
 
-	pDevice->SetRenderState(D3DRS_ALPHAREF, (DWORD)0x00000000);
-	pDevice->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_NOTEQUAL );
-	pDevice->SetRenderState(D3DRS_ALPHATESTENABLE,	TRUE);
+	pDevice->SetRenderState(RGRS_ALPHAREF, (DWORD)0x00000000);
+	pDevice->SetRenderState(RGRS_ALPHAFUNC, RGCMP_NOTEQUAL );
+	pDevice->SetRenderState(RGRS_ALPHATESTENABLE,	TRUE);
 
-	pDevice->SetRenderState( D3DRS_LIGHTING, FALSE);
+	pDevice->SetRenderState( RGRS_LIGHTING, FALSE);
 
-	pDevice->SetTextureStageState( 0, D3DTSS_COLORARG1 , D3DTA_TEXTURE );
-	pDevice->SetTextureStageState( 0, D3DTSS_COLORARG2 , D3DTA_DIFFUSE );
-	pDevice->SetTextureStageState( 0, D3DTSS_COLOROP	, D3DTOP_MODULATE );
-	pDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG1 , D3DTA_TEXTURE );
-	pDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG2 , D3DTA_DIFFUSE );
-	pDevice->SetTextureStageState( 0, D3DTSS_ALPHAOP , D3DTOP_MODULATE );
+	pDevice->SetTextureStageState( 0, RGTSS_COLORARG1 , RGTA_TEXTURE );
+	pDevice->SetTextureStageState( 0, RGTSS_COLORARG2 , RGTA_DIFFUSE );
+	pDevice->SetTextureStageState( 0, RGTSS_COLOROP	, RGTOP_MODULATE );
+	pDevice->SetTextureStageState( 0, RGTSS_ALPHAARG1 , RGTA_TEXTURE );
+	pDevice->SetTextureStageState( 0, RGTSS_ALPHAARG2 , RGTA_DIFFUSE );
+	pDevice->SetTextureStageState( 0, RGTSS_ALPHAOP , RGTOP_MODULATE );
 
-	pDevice->SetSamplerState( 0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP );
-	pDevice->SetSamplerState( 0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP );
+	pDevice->SetSamplerState( 0, RGSAMP_ADDRESSU, RGTADDRESS_CLAMP );
+	pDevice->SetSamplerState( 0, RGSAMP_ADDRESSV, RGTADDRESS_CLAMP );
 
-	pDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
-	pDevice->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-	pDevice->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+	pDevice->SetRenderState(RGRS_ALPHABLENDENABLE, TRUE);
+	pDevice->SetRenderState(RGRS_SRCBLEND, RGBLEND_SRCALPHA);
+	pDevice->SetRenderState(RGRS_DESTBLEND, RGBLEND_INVSRCALPHA);
 
 	RSetWBuffer(true);
-	pDevice->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+	pDevice->SetRenderState(RGRS_ZWRITEENABLE, FALSE);
 
 	ZEffectBase::BeginState();
 }
@@ -394,14 +394,14 @@ bool ZEffectBillboardList::Draw()
 
 		BYTE		*pVertices;
 		if( FAILED( hr = m_pVB->Lock( m_dwBase * sizeof(ZEFFECTCUSTOMVERTEX) * 4, dwThisNum * sizeof(ZEFFECTCUSTOMVERTEX) * 4,
-			(VOID**)&pVertices, m_dwBase ? D3DLOCK_NOOVERWRITE : D3DLOCK_DISCARD ) ) )
+			(VOID**)&pVertices, m_dwBase ? RGLOCK_NOOVERWRITE : RGLOCK_DISCARD ) ) )
 		{
 			return false;
 		}
 
 		BYTE *pInd;
 		if( FAILED( hr = m_pIB->Lock( m_dwBase * sizeof(WORD) * 6, dwThisNum * sizeof(WORD) * 6,
-			(VOID**)&pInd, m_dwBase ? D3DLOCK_NOOVERWRITE : D3DLOCK_DISCARD ) ) )
+			(VOID**)&pInd, m_dwBase ? RGLOCK_NOOVERWRITE : RGLOCK_DISCARD ) ) )
 		{
 			return false;
 		}
@@ -499,7 +499,7 @@ bool ZEffectBillboardList::Draw()
 		m_pVB->Unlock();
 		m_pIB->Unlock();
 
-		if(FAILED( hr = RGetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLELIST,0,m_dwBase*4,dwThisNum*4,m_dwBase*6,dwThisNum*2) ))
+		if(FAILED( hr = RGetDevice()->DrawIndexedPrimitive(RGPT_TRIANGLELIST,0,m_dwBase*4,dwThisNum*4,m_dwBase*6,dwThisNum*2) ))
 			return false;
 
 		m_dwBase+=dwThisNum;
@@ -605,40 +605,40 @@ void ZEffectBillboardTexAniList::Update(float fElapsed)
 
 void ZEffectBillboardTexAniList::BeginState()
 {
-	LPDIRECT3DDEVICE9 pDevice = RGetDevice();
+	RGDevice* pDevice = RGetDevice();
 
-	pDevice->SetRenderState(D3DRS_ALPHAREF, (DWORD)0x00000000);
-	pDevice->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_NOTEQUAL );
-	pDevice->SetRenderState(D3DRS_ALPHATESTENABLE,	TRUE);
+	pDevice->SetRenderState(RGRS_ALPHAREF, (DWORD)0x00000000);
+	pDevice->SetRenderState(RGRS_ALPHAFUNC, RGCMP_NOTEQUAL );
+	pDevice->SetRenderState(RGRS_ALPHATESTENABLE,	TRUE);
 
-	pDevice->SetRenderState( D3DRS_LIGHTING, FALSE);
+	pDevice->SetRenderState( RGRS_LIGHTING, FALSE);
 
-	pDevice->SetTextureStageState( 0, D3DTSS_COLORARG1 , D3DTA_TEXTURE );
-	pDevice->SetTextureStageState( 0, D3DTSS_COLORARG2 , D3DTA_DIFFUSE );
-	pDevice->SetTextureStageState( 0, D3DTSS_COLOROP   , D3DTOP_MODULATE );
-	pDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG1 , D3DTA_TEXTURE );
-	pDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG2 , D3DTA_DIFFUSE );
-	pDevice->SetTextureStageState( 0, D3DTSS_ALPHAOP , D3DTOP_MODULATE );
+	pDevice->SetTextureStageState( 0, RGTSS_COLORARG1 , RGTA_TEXTURE );
+	pDevice->SetTextureStageState( 0, RGTSS_COLORARG2 , RGTA_DIFFUSE );
+	pDevice->SetTextureStageState( 0, RGTSS_COLOROP   , RGTOP_MODULATE );
+	pDevice->SetTextureStageState( 0, RGTSS_ALPHAARG1 , RGTA_TEXTURE );
+	pDevice->SetTextureStageState( 0, RGTSS_ALPHAARG2 , RGTA_DIFFUSE );
+	pDevice->SetTextureStageState( 0, RGTSS_ALPHAOP , RGTOP_MODULATE );
 
-	pDevice->SetSamplerState( 0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP );
-	pDevice->SetSamplerState( 0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP );
+	pDevice->SetSamplerState( 0, RGSAMP_ADDRESSU, RGTADDRESS_CLAMP );
+	pDevice->SetSamplerState( 0, RGSAMP_ADDRESSV, RGTADDRESS_CLAMP );
 
 	//	add
 	if( m_nRenderMode == ZEDM_ADD)
 	{
-		pDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
-		pDevice->SetRenderState( D3DRS_SRCBLEND,  D3DBLEND_SRCALPHA);
-		pDevice->SetRenderState( D3DRS_DESTBLEND, D3DBLEND_ONE);
+		pDevice->SetRenderState(RGRS_ALPHABLENDENABLE, TRUE);
+		pDevice->SetRenderState( RGRS_SRCBLEND,  RGBLEND_SRCALPHA);
+		pDevice->SetRenderState( RGRS_DESTBLEND, RGBLEND_ONE);
 	}
 	//alpha
 	else {
-		pDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
-		pDevice->SetRenderState( D3DRS_SRCBLEND,  D3DBLEND_SRCALPHA);
-		pDevice->SetRenderState( D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA );
+		pDevice->SetRenderState(RGRS_ALPHABLENDENABLE, TRUE);
+		pDevice->SetRenderState( RGRS_SRCBLEND,  RGBLEND_SRCALPHA);
+		pDevice->SetRenderState( RGRS_DESTBLEND, RGBLEND_INVSRCALPHA );
 	}
 
 	RSetWBuffer(true);
-	pDevice->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+	pDevice->SetRenderState(RGRS_ZWRITEENABLE, FALSE);
 
 	ZEffectBase::BeginState();
 }
@@ -705,14 +705,14 @@ bool ZEffectBillboardTexAniList::Draw()
 		BYTE *pVertices;
 
 		if( FAILED( hr = m_pVB->Lock( m_dwBase * sizeof(ZEFFECTCUSTOMVERTEX) * 4, dwThisNum * sizeof(ZEFFECTCUSTOMVERTEX) * 4,
-			(VOID**)&pVertices, m_dwBase ? D3DLOCK_NOOVERWRITE : D3DLOCK_DISCARD ) ) )
+			(VOID**)&pVertices, m_dwBase ? RGLOCK_NOOVERWRITE : RGLOCK_DISCARD ) ) )
 		{
 			return false;
 		}
 
 		BYTE *pInd;
 		if( FAILED( hr = m_pIB->Lock( m_dwBase * sizeof(WORD) * 6, dwThisNum * sizeof(WORD) * 6,
-			(VOID**)&pInd, m_dwBase ? D3DLOCK_NOOVERWRITE : D3DLOCK_DISCARD ) ) )
+			(VOID**)&pInd, m_dwBase ? RGLOCK_NOOVERWRITE : RGLOCK_DISCARD ) ) )
 		{
 			return false;
 		}
@@ -819,7 +819,7 @@ bool ZEffectBillboardTexAniList::Draw()
 		m_pVB->Unlock();
 		m_pIB->Unlock();
 
-		if(FAILED( hr = RGetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLELIST,0,m_dwBase*4,nRenderCnt*4,m_dwBase*6,nRenderCnt*2) ))
+		if(FAILED( hr = RGetDevice()->DrawIndexedPrimitive(RGPT_TRIANGLELIST,0,m_dwBase*4,nRenderCnt*4,m_dwBase*6,nRenderCnt*2) ))
 			return false;
 
 		m_dwBase+=dwThisNum;

@@ -40,8 +40,8 @@ public:
 
 	void ClearHistory();
 
-	const D3DRECT &GetRect() const { return Border; }
-	void SetRect(D3DRECT &r) { Border = r; }
+	const RGRect &GetRect() const { return Border; }
+	void SetRect(RGRect &r) { Border = r; }
 	void SetRect(int x1, int y1, int x2, int y2) { Border.x1 = x1; Border.y1 = y1; Border.x2 = x2; Border.y2 = y2; }
 
 	auto GetFadeTime() const { return FadeTime; }
@@ -52,12 +52,12 @@ public:
 	void SetFont(std::string s, bool b) { FontName = std::move(s); BoldFont = b; ResetFonts(); }
 	void SetFontSize(int nSize) { FontSize = nSize; ResetFonts(); }
 
-	D3DCOLOR GetTextColor() const { return TextColor; }
-	D3DCOLOR GetInterfaceColor() const { return InterfaceColor; }
-	D3DCOLOR GetBackgroundColor() const { return BackgroundColor; }
-	void SetTextColor(D3DCOLOR Color) { TextColor = Color; }
-	void SetBackgroundColor(D3DCOLOR Color) { BackgroundColor = Color; }
-	void SetInterfaceColor(D3DCOLOR Color) { InterfaceColor = Color; }
+	RGColor GetTextColor() const { return TextColor; }
+	RGColor GetInterfaceColor() const { return InterfaceColor; }
+	RGColor GetBackgroundColor() const { return BackgroundColor; }
+	void SetTextColor(RGColor Color) { TextColor = Color; }
+	void SetBackgroundColor(RGColor Color) { BackgroundColor = Color; }
+	void SetInterfaceColor(RGColor Color) { InterfaceColor = Color; }
 
 	using TimeType = u64;
 	static TimeType GetTime();
@@ -82,7 +82,7 @@ private:
 	bool InputEnabled{};
 	bool TeamChat{};
 	MPOINT Cursor{};
-	D3DRECT Border{};
+	RGRect Border{};
 	MFontR2 DefaultFont;
 	MFontR2 ItalicFont;
 	// The normal font is already bold right now.
@@ -130,9 +130,9 @@ private:
 	void DrawFrame(MDrawContext* pDC, TimeType Time);
 	MFontR2& GetFont(u32 Emphasis);
 
-	D3DRECT GetOutputRect();
-	D3DRECT GetInputRect();
-	D3DRECT GetTotalRect();
+	RGRect GetOutputRect();
+	RGRect GetInputRect();
+	RGRect GetTotalRect();
 	template <typename T>
 	void DivideIntoLines(int ChatLineIndex, T&& OutputIterator);
 	std::pair<bool, v2i> GetPos(const ChatMessage &cl, u32 nPos);
@@ -141,8 +141,8 @@ private:
 	int GetTextLen(const char *Msg, int Count);
 
 	int GetTextLength(MFontR2& Font, const wchar_t* Format, ...);
-	int DrawTextWordWrap(MFontR2& Font, const WStringView& Str, const D3DRECT &r, u32 Color);
-	void DrawTextN(MFontR2& Font, const WStringView& Str, const D3DRECT &r, u32 Color);
+	int DrawTextWordWrap(MFontR2& Font, const WStringView& Str, const RGRect &r, u32 Color);
+	void DrawTextN(MFontR2& Font, const WStringView& Str, const RGRect &r, u32 Color);
 
 	void ResetFonts();
 };

@@ -16,6 +16,9 @@ bool IsModifiedOutside(const char *pFileName, FILETIME ot);
 bool RemoveExtension(char *pRemoveExt, int maxlen, const char *pFileName);
 void ReplaceExtension(char *pTargetName, int maxlen, const char *pSourceName, char *pExt);
 
+void GetRelativePath(char *pRelativePath, int maxlen, const char *pBasePath, const char *pPath);
+void GetPurePath(char *pPurePath, int maxlen, const char *pFilename);
+
 template<size_t size> void GetRelativePath(char(&pRelativePath)[size], const char *pBasePath,
 	const char *pPath)
 {

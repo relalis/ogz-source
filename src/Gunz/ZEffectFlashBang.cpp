@@ -77,7 +77,7 @@ void ZEffectFlashBang::SetBuffer()
 	mBuffer[3].tu		= 0.0f;
 	mBuffer[3].tv		= 1.0f;
 
-	D3DDISPLAYMODE mode;
+	RGDisplayMode mode;
 	RGetDevice()->GetDisplayMode( 0,&mode );
 
 	if( mpBlurTexture != 0 )
@@ -95,14 +95,14 @@ void ZEffectFlashBang::SetBuffer()
 	{
 		if(FAILED(RGetDevice()->CreateTexture(
 			SCREEN_BLUR_TEXTURE_SIZE_WIDTH, SCREEN_BLUR_TEXTURE_SIZE_HEIGHT,
-			1, D3DUSAGE_RENDERTARGET,
-			mode.Format, D3DPOOL_DEFAULT,
+			1, RGUSAGE_RENDERTARGET,
+			mode.Format, RGPOOL_DEFAULT,
 			&mpBlurTexture, nullptr)))
 		{
 			if (FAILED(RGetDevice()->CreateTexture(
 					SCREEN_BLUR_TEXTURE_SIZE_WIDTH, SCREEN_BLUR_TEXTURE_SIZE_HEIGHT,
-					1, D3DUSAGE_DYNAMIC | D3DUSAGE_RENDERTARGET,
-					mode.Format, D3DPOOL_MANAGED,
+					1, RGUSAGE_DYNAMIC | RGUSAGE_RENDERTARGET,
+					mode.Format, RGPOOL_MANAGED,
 					&mpBlurTexture, nullptr)))
 			{
 				mlog("Fail to create BLUR texture\n");
@@ -119,9 +119,9 @@ void ZEffectFlashBang::SetBuffer()
 
 		if( mpBlurSurface != 0 )
 		{
-			D3DSURFACE_DESC desc;
+			RGSurfaceDesc desc;
 			mpBlurSurface->GetDesc( &desc );
-			RGetDevice()->CreateDepthStencilSurface( desc.Width, desc.Height, D3DFMT_D16, D3DMULTISAMPLE_NONE ,0,TRUE, &mpDepthBuffer , NULL);
+			RGetDevice()->CreateDepthStencilSurface( desc.Width, desc.Height, RGFMT_D16, RGMULTISAMPLE_NONE ,0,TRUE, &mpDepthBuffer , NULL);
 			RGetDevice()->GetDepthStencilSurface( &mpHoldDepthBuffer );
 		}
 	}
@@ -178,10 +178,10 @@ void ZEffectFlashBang::Init( rvector& ExplosionPos_, rvector playerPos_, rvector
 		RGetDevice()->SetRenderTarget( 0,mpBlurSurface ); 
 		RGetDevice()->SetDepthStencilSurface(mpDepthBuffer);
 
-		RGetDevice()->Clear( 0 , NULL, D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER, 0x00000000, 1.0f, 0.0f );
+		RGetDevice()->Clear( 0 , NULL, RGCLEAR_TARGET|RGCLEAR_ZBUFFER, 0x00000000, 1.0f, 0.0f );
 
 		auto view = ViewMatrix(RCameraPosition, RCameraDirection, RCameraUp);
-		RSetTransform(D3DTS_VIEW, view);
+		RSetTransform(RGTS_VIEW, view);
 
 		ZGetGame()->GetWorld()->GetBsp()->Draw();
 		g_pGame->m_ObjectManager.Draw();
@@ -205,36 +205,36 @@ void ZEffectFlashBang::Render()
 	float	elapsedTime	= g_pGame->GetTime() - mfStartTime;
 	if( elapsedTime < mfDuration )
 	{
-		RGetDevice()->SetRenderState( D3DRS_ALPHABLENDENABLE, TRUE );
-		RGetDevice()->SetRenderState( D3DRS_SRCBLEND, D3DBLEND_SRCALPHA );
-		RGetDevice()->SetRenderState( D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA );
+		RGetDevice()->SetRenderState( RGRS_ALPHABLENDENABLE, TRUE );
+		RGetDevice()->SetRenderState( RGRS_SRCBLEND, RGBLEND_SRCALPHA );
+		RGetDevice()->SetRenderState( RGRS_DESTBLEND, RGBLEND_INVSRCALPHA );
 
 		if( mpBlurTexture != 0 && mbDrawCopyScreen )
 		{
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_COLOROP, D3DTOP_BLENDFACTORALPHA );
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_DIFFUSE );
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_COLORARG2, D3DTA_TEXTURE );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_COLOROP, RGTOP_BLENDFACTORALPHA );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_DIFFUSE );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_COLORARG2, RGTA_TEXTURE );
 			RGetDevice()->SetTexture( 0, mpBlurTexture );
 		}
 		else
 		{
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_COLOROP, D3DTOP_SELECTARG1 );
-			RGetDevice()->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_DIFFUSE );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_COLOROP, RGTOP_SELECTARG1 );
+			RGetDevice()->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_DIFFUSE );
 		}
-		RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1 );
-		RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR );
+		RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAOP, RGTOP_SELECTARG1 );
+		RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAARG1, RGTA_TFACTOR );
 
 		float alpha		= max(min( ((mfPower - elapsedTime)/CLEAR_TIME_DURATION), 1.0f ), 0.0f);
 
-		RGetDevice()->SetRenderState( D3DRS_TEXTUREFACTOR, 
+		RGetDevice()->SetRenderState( RGRS_TEXTUREFACTOR, 
 			(DWORD)((BYTE)( 0xFF * alpha ))<<24 );
 
 		RGetDevice()->SetFVF( RTLVertexType );
 		DWORD dw;
-		RGetDevice()->GetRenderState( D3DRS_ZENABLE, &dw );
-		RGetDevice()->SetRenderState( D3DRS_ZENABLE, D3DZB_FALSE );
-		RGetDevice()->DrawPrimitiveUP( D3DPT_TRIANGLEFAN, 2, mBuffer, sizeof(RTLVertex) );
-		RGetDevice()->SetRenderState( D3DRS_ZENABLE, dw );
+		RGetDevice()->GetRenderState( RGRS_ZENABLE, &dw );
+		RGetDevice()->SetRenderState( RGRS_ZENABLE, RGZB_FALSE );
+		RGetDevice()->DrawPrimitiveUP( RGPT_TRIANGLEFAN, 2, mBuffer, sizeof(RTLVertex) );
+		RGetDevice()->SetRenderState( RGRS_ZENABLE, dw );
 
 		PlaySound();
 	}
@@ -264,7 +264,7 @@ void ZEffectFlashBang::PlaySound()
 #ifdef _BIRDSOUND
 	return;
 #else
-	FSOUND_SAMPLE* pFS = ZGetSoundEngine()->GetFS("fx_flashbang", true);
+	ZSoundSample* pFS = ZGetSoundEngine()->GetFS("fx_flashbang", true);
 
 	if( pFS == NULL )
 	{

@@ -147,7 +147,7 @@ class ZWeaponFlashBang : public ZWeaponGrenade
 public:
 	MDeclareRTTI;
 
-	ZWeaponFlashBang::ZWeaponFlashBang() : ZWeaponGrenade(), mRotVelocity(0.0f), mbLand(false), mbIsExplosion(false)
+	ZWeaponFlashBang() : ZWeaponGrenade(), mRotVelocity(0.0f), mbLand(false), mbIsExplosion(false)
 	{
 		GetIdentityMatrix(mRotMatrix );
 	}

@@ -132,15 +132,20 @@ bool ZApplication::ParseArguments(const char* pszArgs)
 
 	auto&& ZTOKEN_ASSETSDIR = "assetsdir";
 
-	auto* str = strstr(pszArgs, ZTOKEN_ASSETSDIR);
+	const char* str = strstr(pszArgs, ZTOKEN_ASSETSDIR);
 	char buffer[256];
 
-	if (str && GetNextName(buffer, sizeof(buffer), str + strlen(ZTOKEN_ASSETSDIR)))
+	if (str != nullptr)
 	{
-		AssetsDir = buffer;
+		const char* ArgStart = str + strlen(ZTOKEN_ASSETSDIR);
+		if (GetNextName(buffer, sizeof(buffer), ArgStart))
+			AssetsDir = buffer;
 	}
 
-	if(_stricmp(m_szFileName.c_str() + m_szFileName.length() - strlen(GUNZ_REC_FILE_EXT),
+	// The length check avoids pointer arithmetic before the start of the buffer for short
+	// (e.g. empty) command lines, which is undefined behaviour that clang exploits.
+	if(m_szFileName.length() >= strlen(GUNZ_REC_FILE_EXT) &&
+		_stricmp(m_szFileName.c_str() + m_szFileName.length() - strlen(GUNZ_REC_FILE_EXT),
 		GUNZ_REC_FILE_EXT) == 0){
 		SetLaunchMode(ZLAUNCH_MODE_STANDALONE_REPLAY);
 		m_nInitialState = GUNZ_GAME;
@@ -247,7 +252,7 @@ namespace RealSpace2
 
 
 #ifdef TIMESCALE
-unsigned long long GetGlobalTimeMSOverride()
+u64 GetGlobalTimeMSOverride()
 {
 	if (!ZApplication::GetInstance())
 		return timeGetTime();
@@ -539,50 +544,7 @@ void ZApplication::ResetTimer()
 	m_Timer.ResetFrame();
 }
 
-static void UpdateVulkan(float ElapsedTime)
-{
-	float RotX, RotY;
-	ZGetInput()->GetRotation(&RotX, &RotY);
-	static float AngleX, AngleZ;
 
-	AngleX += RotY;
-	AngleZ += RotX;
-
-	AngleZ = fmod(AngleZ, 2 * PI);
-
-	AngleX = max(CAMERA_ANGLEX_MIN, AngleX);
-	AngleX = min(CAMERA_ANGLEX_MAX, AngleX);
-
-	RCameraDirection = {
-		cosf(AngleZ) * sinf(AngleX),
-		sinf(AngleZ) * sinf(AngleX),
-		cosf(AngleX) };
-
-	auto Forward = RCameraDirection;
-	v3 Up{ 0, 0, -1 };
-	auto Right = Normalized(CrossProduct(Forward, Up));
-
-	v3 Direction{ 0, 0, 0 };
-
-	auto GetKey = [](auto Key) {
-		return (GetAsyncKeyState(Key) & 0x8000) != 0;
-	};
-
-	if (GetKey('W'))
-		Direction += Forward;
-	if (GetKey('A'))
-		Direction += -Right;
-	if (GetKey('S'))
-		Direction += -Forward;
-	if (GetKey('D'))
-		Direction += Right;
-
-	Normalize(Direction);
-
-	auto Speed = 1000 * ElapsedTime;
-
-	RCameraPosition += Direction * Speed;
-}
 
 void ZApplication::OnUpdate()
 {
@@ -608,12 +570,6 @@ void ZApplication::OnUpdate()
 
 	if (Timescale != 1.f)
 		ElapsedTime *= Timescale;
-
-	if (GetRS2().UsingVulkan())
-	{
-		UpdateVulkan(ElapsedTime);
-		return;
-	}
 
 	GetRGMain().OnUpdate(ElapsedTime);
 

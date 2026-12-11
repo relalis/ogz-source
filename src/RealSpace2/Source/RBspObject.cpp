@@ -23,7 +23,7 @@
 #include "LightmapGenerator.h"
 #include "LogMatrix.h"
 #include "EluLoader.h"
-#ifdef _WIN32
+#ifdef RS_CLIENT
 #include "RS2.h"
 #include "BulletCollision.h"
 #include "RVisualMeshMgr.h"
@@ -51,7 +51,7 @@
 
 _NAMESPACE_REALSPACE2_BEGIN
 
-static LPDIRECT3DTEXTURE9 g_pShademap = nullptr;
+static RGTexture* g_pShademap = nullptr;
 
 static int nsplitcount, nleafcount;
 static int g_nFrameNumber;
@@ -70,7 +70,7 @@ struct OpenNodesState
 	int PolygonID;
 };
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 void DrawBoundingBox(rboundingbox *bb, u32 color)
 {
 	int i, j;
@@ -94,11 +94,9 @@ void DrawBoundingBox(rboundingbox *bb, u32 color)
 
 RBSPMATERIAL::~RBSPMATERIAL()
 {
-#ifdef _WIN32
-	if (GetRS2().UsingD3D9() && texture)
+#ifdef RS_CLIENT
+	if (texture)
 		RDestroyBaseTexture(texture);
-	else if (GetRS2().UsingVulkan())
-		DestroyVkMaterial(VkMaterial);
 #endif
 }
 
@@ -117,10 +115,10 @@ RSBspNode::~RSBspNode()
 	SAFE_DELETE_ARRAY(pDrawInfo);
 }
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 void RSBspNode::DrawBoundingBox(u32 color)
 {
-	RGetDevice()->SetFVF(D3DFVF_XYZ | D3DFVF_DIFFUSE);
+	RGetDevice()->SetFVF(RGFVF_XYZ | RGFVF_DIFFUSE);
 	RealSpace2::DrawBoundingBox(&bbTree, color);
 
 	if (m_pNegative) m_pNegative->DrawBoundingBox(color);
@@ -153,16 +151,16 @@ bool RBspObject::m_bisDrawLightMap = true;
 
 RBspObject::RBspObject(bool PhysOnly)
 	: PhysOnly(PhysOnly)
-#ifndef _WIN32
+#ifndef RS_CLIENT
 {}
 #else
-	, DrawObj{ GetGraphicsAPI(), *this }
+	, DrawObj{ *this }
 {
 	m_MeshList.SetMtrlAutoLoad(true);
 	m_MeshList.SetMapObject(true);
 
-	if (GetRS2().UsingD3D9())
-		DrawObj.SetLightingStatic<RBspObjectDrawD3D9>(m_bisDrawLightMap);
+	if (GetRS2().UsingGfx())
+		DrawObj.SetLighting(m_bisDrawLightMap);
 }
 #endif
 
@@ -170,20 +168,20 @@ RBspObject::~RBspObject() = default;
 
 void RBspObject::ClearLightmaps()
 {
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	LightmapTextures.clear();
 #endif
 }
 
 void RBspObject::LightMapOnOff(bool bDraw)
 {
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	if (m_bisDrawLightMap == bDraw)
 		return;
 
 	m_bisDrawLightMap = bDraw;
-	if (GetRS2().UsingD3D9())
-		DrawObj.SetLightingStatic<RBspObjectDrawD3D9>(bDraw);
+	if (GetRS2().UsingGfx())
+		DrawObj.SetLighting(bDraw);
 
 	if (bDraw)
 	{
@@ -212,10 +210,10 @@ void RBspObject::SetDrawLightMap(bool b) {
 
 void RBspObject::DrawNormal(int nIndex, float fSize)
 {
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	RCONVEXPOLYGONINFO *pInfo = &ConvexPolygons[nIndex];
 
-	RGetDevice()->SetFVF(D3DFVF_XYZ | D3DFVF_DIFFUSE);
+	RGetDevice()->SetFVF(RGFVF_XYZ | RGFVF_DIFFUSE);
 
 	for (int j = 0; j < pInfo->nVertices; j++)
 	{
@@ -230,20 +228,20 @@ void RBspObject::DrawNormal(int nIndex, float fSize)
 
 void RBspObject::SetDiffuseMap(int nMaterial)
 {
-#ifdef _WIN32
-	LPDIRECT3DDEVICE9 pd3dDevice = RGetDevice();
+#ifdef RS_CLIENT
+	RGDevice* pd3dDevice = RGetDevice();
 
 	RBaseTexture *pTex = Materials[nMaterial].texture;
 	if (pTex)
 	{
 		pd3dDevice->SetTexture(0, pTex->GetTexture());
-		pd3dDevice->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+		pd3dDevice->SetTextureStageState(0, RGTSS_COLORARG1, RGTA_TEXTURE);
 	}
 	else
 	{
 		auto Diffuse = VECTOR2RGB24(Materials[nMaterial].Diffuse);
-		pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR, Diffuse);
-		pd3dDevice->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TFACTOR);
+		pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR, Diffuse);
+		pd3dDevice->SetTextureStageState(0, RGTSS_COLORARG1, RGTA_TFACTOR);
 	}
 #endif
 }
@@ -282,20 +280,14 @@ static void DrawImpl(RSBspNode& Node, int Material, T&& DrawFunc)
 	DrawNode(&RSBspNode::m_pNegative);
 }
 
-void RBspObject::UpdateUBO()
-{
-#ifdef _WIN32
-	DrawObj.Get<RBspObjectDrawVulkan>().UpdateUniformBuffers();
-#endif
-}
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 void RBspObject::Draw(RSBspNode* Node, int Material)
 {
 	DrawImpl(*Node, Material, [&](auto& Node, auto Count)
 	{
 		auto hr = RGetDevice()->DrawIndexedPrimitive(
-			D3DPT_TRIANGLELIST,
+			RGPT_TRIANGLELIST,
 			0, 0, OcVertices.size(),
 			Node.pDrawInfo[Material].nIndicesOffset, Count);
 		assert(SUCCEEDED(hr));
@@ -308,9 +300,9 @@ void RBspObject::DrawNoTNL(RSBspNode *Node, int Material)
 	{
 		int index = Node.pDrawInfo[Material].nIndicesOffset;
 		auto hr = RGetDevice()->DrawIndexedPrimitiveUP(
-			D3DPT_TRIANGLELIST, 0,
+			RGPT_TRIANGLELIST, 0,
 			Node.pDrawInfo[Material].nVertice, Count,
-			OcIndices.data() + index, D3DFMT_INDEX16,
+			OcIndices.data() + index, RGFMT_INDEX16,
 			Node.pDrawInfo[Material].pVertices, sizeof(BSPVERTEX));
 		assert(SUCCEEDED(hr));
 	});
@@ -338,9 +330,9 @@ void RBspObject::DrawNodesImpl(int LoopCount)
 
 		// Cull back faces on materials that aren't two-sided
 		if ((Materials[MaterialIndex].dwFlags & RM_FLAG_TWOSIDED) == 0)
-			dev->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
+			dev->SetRenderState(RGRS_CULLMODE, RGCULL_CW);
 		else
-			dev->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+			dev->SetRenderState(RGRS_CULLMODE, RGCULL_NONE);
 
 		if (SetTextures)
 		{
@@ -354,28 +346,28 @@ void RBspObject::DrawNodesImpl(int LoopCount)
 		if (SetAlphaTestFlags)
 		{
 			if ((Materials[MaterialIndex].dwFlags & RM_FLAG_USEALPHATEST) != 0) {
-				dev->SetRenderState(D3DRS_ZWRITEENABLE, true);
-				dev->SetRenderState(D3DRS_ALPHAREF, 0x80808080);
-				dev->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_GREATEREQUAL);
-				dev->SetRenderState(D3DRS_ALPHATESTENABLE, true);
+				dev->SetRenderState(RGRS_ZWRITEENABLE, true);
+				dev->SetRenderState(RGRS_ALPHAREF, 0x80808080);
+				dev->SetRenderState(RGRS_ALPHAFUNC, RGCMP_GREATEREQUAL);
+				dev->SetRenderState(RGRS_ALPHATESTENABLE, true);
 
-				dev->SetRenderState(D3DRS_ALPHABLENDENABLE, false);
-				dev->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-				dev->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-				dev->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+				dev->SetRenderState(RGRS_ALPHABLENDENABLE, false);
+				dev->SetTextureStageState(0, RGTSS_ALPHAARG1, RGTA_TEXTURE);
+				dev->SetTextureStageState(0, RGTSS_ALPHAOP, RGTOP_SELECTARG1);
+				dev->SetTextureStageState(1, RGTSS_ALPHAOP, RGTOP_DISABLE);
 			}
 			else {
-				dev->SetRenderState(D3DRS_ZWRITEENABLE, false);
-				dev->SetRenderState(D3DRS_ALPHATESTENABLE, false);
-				dev->SetRenderState(D3DRS_ALPHABLENDENABLE, true);
-				dev->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-				dev->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+				dev->SetRenderState(RGRS_ZWRITEENABLE, false);
+				dev->SetRenderState(RGRS_ALPHATESTENABLE, false);
+				dev->SetRenderState(RGRS_ALPHABLENDENABLE, true);
+				dev->SetRenderState(RGRS_SRCBLEND, RGBLEND_SRCALPHA);
+				dev->SetRenderState(RGRS_DESTBLEND, RGBLEND_INVSRCALPHA);
 
-				dev->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-				dev->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+				dev->SetTextureStageState(0, RGTSS_ALPHAARG1, RGTA_TEXTURE);
+				dev->SetTextureStageState(0, RGTSS_ALPHAOP, RGTOP_SELECTARG1);
 
-				dev->SetTextureStageState(1, D3DTSS_ALPHAARG1, D3DTA_CURRENT);
-				dev->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+				dev->SetTextureStageState(1, RGTSS_ALPHAARG1, RGTA_CURRENT);
+				dev->SetTextureStageState(1, RGTSS_ALPHAOP, RGTOP_SELECTARG1);
 			}
 		}
 
@@ -388,52 +380,52 @@ void RBspObject::DrawNodesImpl(int LoopCount)
 
 static void SetWireframeStates()
 {
-	RGetDevice()->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_DIFFUSE);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-	RGetDevice()->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-	RGetDevice()->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+	RGetDevice()->SetTextureStageState(0, RGTSS_COLORARG1, RGTA_DIFFUSE);
+	RGetDevice()->SetTextureStageState(0, RGTSS_COLOROP, RGTOP_SELECTARG1);
+	RGetDevice()->SetTextureStageState(1, RGTSS_COLOROP, RGTOP_DISABLE);
+	RGetDevice()->SetTextureStageState(1, RGTSS_ALPHAOP, RGTOP_DISABLE);
 }
 
 // Shows each pixel of the lightmap on a white map
 static void SetShowLightmapStates()
 {
-	RGetDevice()->SetSamplerState(1, D3DSAMP_MINFILTER, D3DTEXF_POINT);
-	RGetDevice()->SetSamplerState(1, D3DSAMP_MAGFILTER, D3DTEXF_POINT);
+	RGetDevice()->SetSamplerState(1, RGSAMP_MINFILTER, RGTEXF_POINT);
+	RGetDevice()->SetSamplerState(1, RGSAMP_MAGFILTER, RGTEXF_POINT);
 
-	RGetDevice()->SetRenderState(D3DRS_TEXTUREFACTOR, 0xFFFFFFFF);
-	RGetDevice()->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-	RGetDevice()->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_MODULATE4X);
-	RGetDevice()->SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+	RGetDevice()->SetRenderState(RGRS_TEXTUREFACTOR, 0xFFFFFFFF);
+	RGetDevice()->SetTextureStageState(1, RGTSS_COLORARG1, RGTA_TEXTURE);
+	RGetDevice()->SetTextureStageState(1, RGTSS_COLOROP, RGTOP_MODULATE4X);
+	RGetDevice()->SetTextureStageState(1, RGTSS_COLORARG2, RGTA_TFACTOR);
 }
 
 static void SetDefaultStates(bool Lightmap)
 {
 	bool Trilinear = RIsTrilinear();
 
-	RGetDevice()->SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
-	RGetDevice()->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
-	RGetDevice()->SetSamplerState(0, D3DSAMP_MIPFILTER, Trilinear ? D3DTEXF_LINEAR : D3DTEXF_NONE);
-	RGetDevice()->SetSamplerState(1, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
-	RGetDevice()->SetSamplerState(1, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
-	RGetDevice()->SetSamplerState(1, D3DSAMP_MIPFILTER, Trilinear ? D3DTEXF_LINEAR : D3DTEXF_NONE);
+	RGetDevice()->SetSamplerState(0, RGSAMP_MAGFILTER, RGTEXF_LINEAR);
+	RGetDevice()->SetSamplerState(0, RGSAMP_MINFILTER, RGTEXF_LINEAR);
+	RGetDevice()->SetSamplerState(0, RGSAMP_MIPFILTER, Trilinear ? RGTEXF_LINEAR : RGTEXF_NONE);
+	RGetDevice()->SetSamplerState(1, RGSAMP_MAGFILTER, RGTEXF_LINEAR);
+	RGetDevice()->SetSamplerState(1, RGSAMP_MINFILTER, RGTEXF_LINEAR);
+	RGetDevice()->SetSamplerState(1, RGSAMP_MIPFILTER, Trilinear ? RGTEXF_LINEAR : RGTEXF_NONE);
 
-	RGetDevice()->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
+	RGetDevice()->SetTextureStageState(0, RGTSS_COLORARG1, RGTA_TEXTURE);
+	RGetDevice()->SetTextureStageState(0, RGTSS_COLOROP, RGTOP_SELECTARG1);
+	RGetDevice()->SetTextureStageState(0, RGTSS_ALPHAOP, RGTOP_SELECTARG1);
+	RGetDevice()->SetTextureStageState(0, RGTSS_ALPHAARG1, RGTA_DIFFUSE);
 
 	if (!Lightmap)
 	{
-		RGetDevice()->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-		RGetDevice()->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+		RGetDevice()->SetTextureStageState(1, RGTSS_COLOROP, RGTOP_DISABLE);
+		RGetDevice()->SetTextureStageState(1, RGTSS_ALPHAOP, RGTOP_DISABLE);
 	}
 	else
 	{
-		RGetDevice()->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-		RGetDevice()->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_MODULATE4X);
-		RGetDevice()->SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_CURRENT);
-		RGetDevice()->SetTextureStageState(1, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-		RGetDevice()->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+		RGetDevice()->SetTextureStageState(1, RGTSS_COLORARG1, RGTA_TEXTURE);
+		RGetDevice()->SetTextureStageState(1, RGTSS_COLOROP, RGTOP_MODULATE4X);
+		RGetDevice()->SetTextureStageState(1, RGTSS_COLORARG2, RGTA_CURRENT);
+		RGetDevice()->SetTextureStageState(1, RGTSS_ALPHAARG1, RGTA_TEXTURE);
+		RGetDevice()->SetTextureStageState(1, RGTSS_ALPHAOP, RGTOP_SELECTARG1);
 	}
 }
 
@@ -445,12 +437,6 @@ bool RBspObject::Draw()
 		return true;
 	}
 
-	if (GetRS2().UsingVulkan())
-	{
-		DrawObj.DrawStatic<RBspObjectDrawVulkan>();
-		return true;
-	}
-	
 	g_nFrameNumber++;
 #ifdef _DEBUG
 	g_nPoly = 0;
@@ -463,9 +449,9 @@ bool RBspObject::Draw()
 	auto* dev = RGetDevice();
 
 	// Disable alpha blending
-	dev->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
-	dev->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
-	dev->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ZERO);
+	dev->SetRenderState(RGRS_ALPHABLENDENABLE, FALSE);
+	dev->SetRenderState(RGRS_SRCBLEND, RGBLEND_ONE);
+	dev->SetRenderState(RGRS_DESTBLEND, RGBLEND_ZERO);
 
 	dev->SetFVF(GetFVF());
 
@@ -485,16 +471,16 @@ bool RBspObject::Draw()
 		dev->SetTexture(0, nullptr);
 		dev->SetTexture(1, nullptr);
 	}
-	dev->SetRenderState(D3DRS_LIGHTING, FALSE);
+	dev->SetRenderState(RGRS_LIGHTING, FALSE);
 
 	// Disable texture stage 2
-	dev->SetTextureStageState(2, D3DTSS_COLOROP, D3DTOP_DISABLE);
-	dev->SetTextureStageState(2, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+	dev->SetTextureStageState(2, RGTSS_COLOROP, RGTOP_DISABLE);
+	dev->SetTextureStageState(2, RGTSS_ALPHAOP, RGTOP_DISABLE);
 
 	// Update occlusion list and local view frustum
 	rfrustum LocalViewFrustum;
 	{
-		rmatrix World = RGetTransform(D3DTS_WORLD);
+		rmatrix World = RGetTransform(RGTS_WORLD);
 
 		m_OcclusionList.UpdateCamera(World, RCameraPosition);
 
@@ -512,15 +498,15 @@ bool RBspObject::Draw()
 	_EP("ChooseNodes");
 
 	// Disable alpha blending
-	dev->SetRenderState(D3DRS_ALPHABLENDENABLE, false);
-	dev->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
-	dev->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ZERO);
+	dev->SetRenderState(RGRS_ALPHABLENDENABLE, false);
+	dev->SetRenderState(RGRS_SRCBLEND, RGBLEND_ONE);
+	dev->SetRenderState(RGRS_DESTBLEND, RGBLEND_ZERO);
 
 	// Enable Z-buffer testing and writing
 	RSetWBuffer(true);
-	dev->SetRenderState(D3DRS_ZWRITEENABLE, true);
+	dev->SetRenderState(RGRS_ZWRITEENABLE, true);
 
-	int nCount = Materials.size() * max(1u, LightmapTextures.size());
+	int nCount = Materials.size() * max<size_t>(1, LightmapTextures.size());
 
 	// Draw non-additive and opaque materials
 	DrawNodes<RM_FLAG_ADDITIVE | RM_FLAG_USEOPACITY, false, false>(nCount);
@@ -531,37 +517,37 @@ bool RBspObject::Draw()
 		DrawNodes<RM_FLAG_USEOPACITY, true, true>(nCount);
 
 		// Draw additive materials
-		dev->SetRenderState(D3DRS_ALPHABLENDENABLE, true);
-		dev->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-		dev->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
-		dev->SetRenderState(D3DRS_ZWRITEENABLE, false);
+		dev->SetRenderState(RGRS_ALPHABLENDENABLE, true);
+		dev->SetRenderState(RGRS_SRCBLEND, RGBLEND_SRCALPHA);
+		dev->SetRenderState(RGRS_DESTBLEND, RGBLEND_ONE);
+		dev->SetRenderState(RGRS_ZWRITEENABLE, false);
 
 		DrawNodes<RM_FLAG_ADDITIVE, true, false>(nCount);
 	}
 
 	// Disable alpha testing
-	dev->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_ALWAYS);
-	dev->SetRenderState(D3DRS_ALPHATESTENABLE, false);
-	dev->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
-	dev->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+	dev->SetRenderState(RGRS_ALPHAFUNC, RGCMP_ALWAYS);
+	dev->SetRenderState(RGRS_ALPHATESTENABLE, false);
+	dev->SetTextureStageState(0, RGTSS_ALPHAOP, RGTOP_DISABLE);
+	dev->SetTextureStageState(1, RGTSS_ALPHAOP, RGTOP_DISABLE);
 
 	// Disable alpha blending
-	dev->SetRenderState(D3DRS_ALPHABLENDENABLE, false);
-	dev->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
-	dev->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ZERO);
-	dev->SetRenderState(D3DRS_ZWRITEENABLE, true);
+	dev->SetRenderState(RGRS_ALPHABLENDENABLE, false);
+	dev->SetRenderState(RGRS_SRCBLEND, RGBLEND_ONE);
+	dev->SetRenderState(RGRS_DESTBLEND, RGBLEND_ZERO);
+	dev->SetRenderState(RGRS_ZWRITEENABLE, true);
 
 	// Reset all textures and texture states
 	dev->SetTexture(0, nullptr);
 	dev->SetTexture(1, nullptr);
-	dev->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-	dev->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-	dev->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-	dev->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-	dev->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
-	dev->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-	dev->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
-	dev->SetFVF(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1);
+	dev->SetTextureStageState(0, RGTSS_COLORARG1, RGTA_TEXTURE);
+	dev->SetTextureStageState(0, RGTSS_COLORARG2, RGTA_DIFFUSE);
+	dev->SetTextureStageState(0, RGTSS_COLOROP, RGTOP_MODULATE);
+	dev->SetTextureStageState(0, RGTSS_ALPHAOP, RGTOP_SELECTARG1);
+	dev->SetTextureStageState(0, RGTSS_ALPHAARG2, RGTA_DIFFUSE);
+	dev->SetTextureStageState(1, RGTSS_COLOROP, RGTOP_DISABLE);
+	dev->SetTextureStageState(1, RGTSS_ALPHAOP, RGTOP_DISABLE);
+	dev->SetFVF(RGFVF_XYZ | RGFVF_NORMAL | RGFVF_TEX1);
 
 	return true;
 }
@@ -575,9 +561,9 @@ void RBspObject::SetObjectLight(const rvector& vPos)
 
 	RLIGHT *first = nullptr;
 
-	D3DLIGHT9 light{};
+	RGLight light{};
 
-	light.Type = D3DLIGHT_POINT;
+	light.Type = RGLIGHT_POINT;
 
 	light.Attenuation0 = 0.f;
 	light.Attenuation1 = 0.0010f;
@@ -629,10 +615,10 @@ void RBspObject::DrawObjects()
 	m_DebugInfo.nMapObjectFrustumCulled = 0;
 	m_DebugInfo.nMapObjectOcclusionCulled = 0;
 
-	RGetDevice()->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
-	RGetDevice()->SetRenderState(D3DRS_LIGHTING, TRUE);
+	RGetDevice()->SetRenderState(RGRS_CULLMODE, RGCULL_NONE);
+	RGetDevice()->SetRenderState(RGRS_LIGHTING, TRUE);
 
-	rmatrix world = RGetTransform(D3DTS_WORLD);
+	rmatrix world = RGetTransform(RGTS_WORLD);
 
 	rvector v_add = GetTransPos(world);
 
@@ -676,9 +662,9 @@ void RBspObject::DrawObjects()
 
 		if (ObjectInfo.pLight && bLight)
 		{
-			D3DLIGHT9 light{};
+			RGLight light{};
 
-			light.Type = D3DLIGHT_POINT;
+			light.Type = RGLIGHT_POINT;
 
 			light.Attenuation0 = 0.f;
 			light.Attenuation1 = 0.0001f;
@@ -711,8 +697,8 @@ void RBspObject::DrawBoundingBox()
 {
 	RGetDevice()->SetTexture(0, NULL);
 	RGetDevice()->SetTexture(1, NULL);
-	RGetDevice()->SetFVF(D3DFVF_XYZ | D3DFVF_DIFFUSE);
-	RGetDevice()->SetRenderState(D3DRS_LIGHTING, FALSE);
+	RGetDevice()->SetFVF(RGFVF_XYZ | RGFVF_DIFFUSE);
+	RGetDevice()->SetRenderState(RGRS_LIGHTING, FALSE);
 	OcRoot[0].DrawBoundingBox(0xffffff);
 }
 
@@ -720,8 +706,8 @@ void RBspObject::DrawOcclusions()
 {
 	RGetDevice()->SetTexture(0, NULL);
 	RGetDevice()->SetTexture(1, NULL);
-	RGetDevice()->SetRenderState(D3DRS_ZENABLE, false);
-	RGetDevice()->SetFVF(D3DFVF_XYZ | D3DFVF_DIFFUSE);
+	RGetDevice()->SetRenderState(RGRS_ZENABLE, false);
+	RGetDevice()->SetFVF(RGFVF_XYZ | RGFVF_DIFFUSE);
 
 	for (auto& Occlusion : m_OcclusionList)
 	{
@@ -742,69 +728,69 @@ void RBspObject::DrawColNodePolygon(const rvector &pos)
 
 void RBspObject::DrawCollision_Polygon()
 {
-	LPDIRECT3DDEVICE9 pd3dDevice = RGetDevice();
+	RGDevice* pd3dDevice = RGetDevice();
 
-	pd3dDevice->SetFVF(D3DFVF_XYZ);
-	pd3dDevice->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
-	pd3dDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, false);
+	pd3dDevice->SetFVF(RGFVF_XYZ);
+	pd3dDevice->SetRenderState(RGRS_CULLMODE, RGCULL_CW);
+	pd3dDevice->SetRenderState(RGRS_ALPHABLENDENABLE, false);
 
-	pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR, 0x406fa867);
-	pd3dDevice->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TFACTOR);
-	pd3dDevice->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-	pd3dDevice->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
-	pd3dDevice->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-	pd3dDevice->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-	pd3dDevice->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+	pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR, 0x406fa867);
+	pd3dDevice->SetTextureStageState(0, RGTSS_COLORARG1, RGTA_TFACTOR);
+	pd3dDevice->SetTextureStageState(0, RGTSS_COLOROP, RGTOP_SELECTARG1);
+	pd3dDevice->SetTextureStageState(0, RGTSS_ALPHAARG1, RGTA_TFACTOR);
+	pd3dDevice->SetTextureStageState(0, RGTSS_ALPHAOP, RGTOP_SELECTARG1);
+	pd3dDevice->SetTextureStageState(1, RGTSS_COLOROP, RGTOP_DISABLE);
+	pd3dDevice->SetTextureStageState(1, RGTSS_ALPHAOP, RGTOP_DISABLE);
 
 	ColRoot[0].DrawPolygon();
 
 	RSetWBuffer(true);
-	pd3dDevice->SetRenderState(D3DRS_ZWRITEENABLE, true);
-	pd3dDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, false);
+	pd3dDevice->SetRenderState(RGRS_ZWRITEENABLE, true);
+	pd3dDevice->SetRenderState(RGRS_ALPHABLENDENABLE, false);
 
-	pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR, 0x40ffffff);
+	pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR, 0x40ffffff);
 	ColRoot[0].DrawPolygonWireframe();
 
-	pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR, 0x40ff00ff);
+	pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR, 0x40ff00ff);
 	ColRoot[0].DrawPolygonNormal();
 
-	pd3dDevice->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-	pd3dDevice->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-	pd3dDevice->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+	pd3dDevice->SetTextureStageState(0, RGTSS_COLORARG1, RGTA_TEXTURE);
+	pd3dDevice->SetTextureStageState(0, RGTSS_COLORARG2, RGTA_DIFFUSE);
+	pd3dDevice->SetTextureStageState(0, RGTSS_COLOROP, RGTOP_MODULATE);
 
 }
 
 void RBspObject::DrawCollision_Solid()
 {
-	LPDIRECT3DDEVICE9 pd3dDevice = RGetDevice();
+	RGDevice* pd3dDevice = RGetDevice();
 
-	pd3dDevice->SetFVF(D3DFVF_XYZ);
-	pd3dDevice->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
-	pd3dDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, false);
+	pd3dDevice->SetFVF(RGFVF_XYZ);
+	pd3dDevice->SetRenderState(RGRS_CULLMODE, RGCULL_CW);
+	pd3dDevice->SetRenderState(RGRS_ALPHABLENDENABLE, false);
 
-	pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR, 0x40808080);
-	pd3dDevice->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TFACTOR);
-	pd3dDevice->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-	pd3dDevice->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
-	pd3dDevice->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-	pd3dDevice->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-	pd3dDevice->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+	pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR, 0x40808080);
+	pd3dDevice->SetTextureStageState(0, RGTSS_COLORARG1, RGTA_TFACTOR);
+	pd3dDevice->SetTextureStageState(0, RGTSS_COLOROP, RGTOP_SELECTARG1);
+	pd3dDevice->SetTextureStageState(0, RGTSS_ALPHAARG1, RGTA_TFACTOR);
+	pd3dDevice->SetTextureStageState(0, RGTSS_ALPHAOP, RGTOP_SELECTARG1);
+	pd3dDevice->SetTextureStageState(1, RGTSS_COLOROP, RGTOP_DISABLE);
+	pd3dDevice->SetTextureStageState(1, RGTSS_ALPHAOP, RGTOP_DISABLE);
 
 	ColRoot[0].DrawSolidPolygon();
 
 	RSetWBuffer(true);
-	pd3dDevice->SetRenderState(D3DRS_ZWRITEENABLE, true);
-	pd3dDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, false);
+	pd3dDevice->SetRenderState(RGRS_ZWRITEENABLE, true);
+	pd3dDevice->SetRenderState(RGRS_ALPHABLENDENABLE, false);
 
-	pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR, 0x40ffffff);
+	pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR, 0x40ffffff);
 	ColRoot[0].DrawSolidPolygonWireframe();
 
-	pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR, 0x40ff00ff);
+	pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR, 0x40ff00ff);
 	ColRoot[0].DrawSolidPolygonNormal();
 
-	pd3dDevice->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-	pd3dDevice->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-	pd3dDevice->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+	pd3dDevice->SetTextureStageState(0, RGTSS_COLORARG1, RGTA_TEXTURE);
+	pd3dDevice->SetTextureStageState(0, RGTSS_COLORARG2, RGTA_DIFFUSE);
+	pd3dDevice->SetTextureStageState(0, RGTSS_COLOROP, RGTOP_MODULATE);
 
 }
 
@@ -1008,8 +994,8 @@ bool RBspObject::Open(const char *filename, ROpenMode nOpenFlag, RFPROGRESSCALLB
 			MLog("RBspObject::Open -- No navigation file for %s\n", filename);
 		}
 
-#ifdef _WIN32
-		if (!PhysOnly && GetRS2().UsingD3D9())
+#ifdef RS_CLIENT
+		if (!PhysOnly && GetRS2().UsingGfx())
 		{
 			if (RIsHardwareTNL())
 			{
@@ -1024,15 +1010,15 @@ bool RBspObject::Open(const char *filename, ROpenMode nOpenFlag, RFPROGRESSCALLB
 
 		Sort_Nodes(OcRoot.data());
 
-#ifdef _WIN32
-		if (RIsHardwareTNL() && !PhysOnly && GetRS2().UsingD3D9())
+#ifdef RS_CLIENT
+		if (RIsHardwareTNL() && !PhysOnly && GetRS2().UsingGfx())
 		{
 			UpdateVertexBuffer();
 		}
 
 		CreatePolygonTable();
 
-		if (RIsHardwareTNL() && !PhysOnly && GetRS2().UsingD3D9())
+		if (RIsHardwareTNL() && !PhysOnly && GetRS2().UsingGfx())
 		{
 			if (!CreateIndexBuffer())
 				mlog("Error while Creating IB\n");
@@ -1043,13 +1029,6 @@ bool RBspObject::Open(const char *filename, ROpenMode nOpenFlag, RFPROGRESSCALLB
 
 		if (pfnProgressCallback) pfnProgressCallback(CallbackParam, 1.f);
 	}
-
-#ifdef _WIN32
-	if (!PhysOnly && GetRS2().UsingVulkan())
-	{
-		DrawObj.InitStatic<RBspObjectDrawVulkan>();
-	}
-#endif
 
 	return true;
 }
@@ -1062,13 +1041,13 @@ void RBspObject::OptimizeBoundingBox()
 	RecalcBoundingBox(OcRoot.data());
 }
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 bool RBspObject::CreateIndexBuffer()
 {
 	SAFE_RELEASE(IndexBuffer);
 
-	HRESULT hr = RGetDevice()->CreateIndexBuffer(sizeof(OcIndices[0]) * OcIndices.size(), D3DUSAGE_WRITEONLY,
-		D3DFMT_INDEX16, D3DPOOL_MANAGED, MakeWriteProxy(IndexBuffer), NULL);
+	HRESULT hr = RGetDevice()->CreateIndexBuffer(sizeof(OcIndices[0]) * OcIndices.size(), RGUSAGE_WRITEONLY,
+		RGFMT_INDEX16, RGPOOL_MANAGED, MakeWriteProxy(IndexBuffer), NULL);
 	if (FAILED(hr)) {
 		mlog("RBspObject::CreateIndexBuffer failed\n");
 		return false;
@@ -1099,7 +1078,7 @@ void RBspObject::OnInvalidate()
 {
 	InvalidateDynamicLightVertexBuffer();
 
-	DrawObj.OnInvalidateStatic<RBspObjectDrawD3D9>();
+	DrawObj.OnInvalidate();
 }
 
 void RBspObject::OnRestore()
@@ -1107,7 +1086,7 @@ void RBspObject::OnRestore()
 	if (!m_bisDrawLightMap && !OcRoot.empty())
 		Sort_Nodes(OcRoot.data());
 
-	DrawObj.OnRestoreStatic<RBspObjectDrawD3D9>();
+	DrawObj.OnRestore();
 }
 #endif
 
@@ -1118,7 +1097,7 @@ bool RBspObject::Open_MaterialList(rapidxml::xml_node<>& parent)
 
 	Materials.resize(ml.size() + 1);
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	Materials[0].texture = nullptr;
 #endif
 	Materials[0].Diffuse = rvector(1, 1, 1);
@@ -1150,13 +1129,12 @@ bool RBspObject::Open_MaterialList(rapidxml::xml_node<>& parent)
 		char szMapName[256];
 		GetRefineFilename(szMapName, DiffuseMapName.c_str());
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 		if (!PhysOnly && szMapName[0])
 		{
-			if (GetRS2().UsingD3D9())
-				Materials[i].texture = RCreateBaseTexture(szMapName, RTextureType::Map, true);
-			else
-				Materials[i].VkMaterial.Texture = GetRS2Vulkan().LoadTexture(szMapName);
+			Materials[i].texture = RCreateBaseTexture(szMapName, RTextureType::Map, true);
+			if (!Materials[i].texture && !mat.DiffuseMap.empty())
+				MLog("RBspObject::Open_MaterialList -- map texture '%s' could not be loaded\n", szMapName);
 		}
 #endif
 	}
@@ -1205,10 +1183,7 @@ bool RBspObject::Open_OcclusionList(rapidxml::xml_node<>& parent)
 
 bool RBspObject::Open_ObjectList(rapidxml::xml_node<>& parent)
 {
-#ifdef _WIN32
-	if (GetRS2().UsingVulkan())
-		return true;
-
+#ifdef RS_CLIENT
 	int NodeIndex{};
 	for (auto* node = parent.first_node(); node; node = node->next_sibling(), ++NodeIndex)
 	{
@@ -1522,7 +1497,7 @@ bool RBspObject::LoadRS2Map(rapidxml::xml_node<>& aParent)
 
 bool RBspObject::LoadRS3Map(rapidxml::xml_node<>& parent, const std::string& directory)
 {
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	auto* map_name_node = parent.first_node("NAME");
 	if (!map_name_node)
 	{
@@ -1590,8 +1565,8 @@ bool RBspObject::LoadRS3Map(rapidxml::xml_node<>& parent, const std::string& dir
 	}
 	Collision->Build();
 
-	if (GetRS2().UsingD3D9())
-		DrawObj.Get<RBspObjectDrawD3D9>().Create(std::move(State));
+	if (GetRS2().UsingGfx())
+		DrawObj.Create(std::move(State));
 
 	auto* dummy_list_node = parent.next_sibling("DUMMYLIST");
 	if (!dummy_list_node)
@@ -1804,7 +1779,7 @@ bool SaveMemoryBmp(int x, int y, void *data, void **retmemory, int *nsize);
 
 bool RBspObject::OpenLightmap()
 {
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	char lightmapinfofilename[MFile::MaxPath];
 	sprintf_safe(lightmapinfofilename, "%s.lm", m_filename.c_str());
 
@@ -1945,7 +1920,7 @@ void RBspObject::CreatePolygonTable()
 
 void RBspObject::CreatePolygonTable(RSBspNode *pNode, u16** Indices)
 {
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	if (pNode->m_pPositive)
 		CreatePolygonTable(pNode->m_pPositive, Indices);
 
@@ -1973,7 +1948,7 @@ void RBspObject::CreatePolygonTable(RSBspNode *pNode, u16** Indices)
 			*Indices += (pInfo->nVertices - 2) * 3;
 		}
 
-		int nCount = Materials.size() * max(1u, LightmapTextures.size());
+		int nCount = Materials.size() * max<size_t>(1, LightmapTextures.size());
 
 		SAFE_DELETE_ARRAY(pNode->pDrawInfo);
 		pNode->pDrawInfo = new RDrawInfo[nCount];
@@ -2194,7 +2169,7 @@ OpenNodesState RBspObject::Open_Nodes(RSBspNode *pNode, MZFile *pfile, OpenNodes
 	return State;
 }
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 bool RBspObject::CreateVertexBuffer()
 {
 	if (OcInfo.size() * 3 > 65530 || OcInfo.size() == 0) return false;
@@ -2202,11 +2177,11 @@ bool RBspObject::CreateVertexBuffer()
 	SAFE_RELEASE(VertexBuffer);
 
 	HRESULT hr = RGetDevice()->CreateVertexBuffer(GetStride() * OcVertices.size(),
-		D3DUSAGE_WRITEONLY, GetFVF(),
-		D3DPOOL_MANAGED, MakeWriteProxy(VertexBuffer),
+		RGUSAGE_WRITEONLY, GetFVF(),
+		RGPOOL_MANAGED, MakeWriteProxy(VertexBuffer),
 		nullptr);
-	_ASSERT(hr == D3D_OK);
-	if (hr != D3D_OK) return false;
+	_ASSERT(hr == RG_OK);
+	if (hr != RG_OK) return false;
 
 	return true;
 }
@@ -2217,14 +2192,14 @@ bool RBspObject::UpdateVertexBuffer()
 
 	LPBYTE pVer = nullptr;
 	HRESULT hr = VertexBuffer->Lock(0, 0, (VOID**)&pVer, 0);
-	_ASSERT(hr == D3D_OK);
-	if (hr != D3D_OK)
+	_ASSERT(hr == RG_OK);
+	if (hr != RG_OK)
 		return false;
 	auto* Src = RenderWithNormal ? static_cast<void*>(OcNormalVertices.data()) : OcVertices.data();
 	memcpy(pVer, Src, GetStride() * OcVertices.size());
 	hr = VertexBuffer->Unlock();
-	_ASSERT(hr == D3D_OK);
-	if (hr != D3D_OK)
+	_ASSERT(hr == RG_OK);
+	if (hr != RG_OK)
 		return false;
 
 	return true;
@@ -2244,37 +2219,37 @@ rvector RBspObject::GetDimension() const
 	return OcRoot[0].bbTree.vmax - OcRoot[0].bbTree.vmin;
 }
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 void RBspObject::DrawSolid()
 {
 #ifndef _PUBLISH
 
-	LPDIRECT3DDEVICE9 pd3dDevice = RGetDevice();
+	RGDevice* pd3dDevice = RGetDevice();
 
-	pd3dDevice->SetFVF(D3DFVF_XYZ);
-	pd3dDevice->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
-	pd3dDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, false);
-	pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR, 0x406fa867);
-	pd3dDevice->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TFACTOR);
-	pd3dDevice->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-	pd3dDevice->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
-	pd3dDevice->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-	pd3dDevice->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-	pd3dDevice->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+	pd3dDevice->SetFVF(RGFVF_XYZ);
+	pd3dDevice->SetRenderState(RGRS_CULLMODE, RGCULL_CW);
+	pd3dDevice->SetRenderState(RGRS_ALPHABLENDENABLE, false);
+	pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR, 0x406fa867);
+	pd3dDevice->SetTextureStageState(0, RGTSS_COLORARG1, RGTA_TFACTOR);
+	pd3dDevice->SetTextureStageState(0, RGTSS_COLOROP, RGTOP_SELECTARG1);
+	pd3dDevice->SetTextureStageState(0, RGTSS_ALPHAARG1, RGTA_TFACTOR);
+	pd3dDevice->SetTextureStageState(0, RGTSS_ALPHAOP, RGTOP_SELECTARG1);
+	pd3dDevice->SetTextureStageState(1, RGTSS_COLOROP, RGTOP_DISABLE);
+	pd3dDevice->SetTextureStageState(1, RGTSS_ALPHAOP, RGTOP_DISABLE);
 
 	ColRoot[0].DrawSolidPolygon();
 
 	RSetWBuffer(true);
-	pd3dDevice->SetRenderState(D3DRS_ZWRITEENABLE, true);
-	pd3dDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, false);
+	pd3dDevice->SetRenderState(RGRS_ZWRITEENABLE, true);
+	pd3dDevice->SetRenderState(RGRS_ALPHABLENDENABLE, false);
 
-	pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR, 0x40ffffff);
+	pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR, 0x40ffffff);
 	ColRoot[0].DrawSolidPolygonWireframe();
 
-	pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR, 0x40ff00ff);
+	pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR, 0x40ff00ff);
 	ColRoot[0].DrawSolidPolygonNormal();
 
-	pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR, 0x40ff0000);
+	pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR, 0x40ff0000);
 #endif
 }
 
@@ -2282,34 +2257,34 @@ void RBspObject::DrawSolidNode()
 {
 	if (!m_DebugInfo.pLastColNode) return;
 #ifndef _PUBLISH
-	LPDIRECT3DDEVICE9 pd3dDevice = RGetDevice();
+	RGDevice* pd3dDevice = RGetDevice();
 
-	pd3dDevice->SetFVF(D3DFVF_XYZ);
-	pd3dDevice->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
-	pd3dDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, false);
-	pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR, 0x40808080);
-	pd3dDevice->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TFACTOR);
-	pd3dDevice->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-	pd3dDevice->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
-	pd3dDevice->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-	pd3dDevice->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-	pd3dDevice->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+	pd3dDevice->SetFVF(RGFVF_XYZ);
+	pd3dDevice->SetRenderState(RGRS_CULLMODE, RGCULL_CW);
+	pd3dDevice->SetRenderState(RGRS_ALPHABLENDENABLE, false);
+	pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR, 0x40808080);
+	pd3dDevice->SetTextureStageState(0, RGTSS_COLORARG1, RGTA_TFACTOR);
+	pd3dDevice->SetTextureStageState(0, RGTSS_COLOROP, RGTOP_SELECTARG1);
+	pd3dDevice->SetTextureStageState(0, RGTSS_ALPHAARG1, RGTA_TFACTOR);
+	pd3dDevice->SetTextureStageState(0, RGTSS_ALPHAOP, RGTOP_SELECTARG1);
+	pd3dDevice->SetTextureStageState(1, RGTSS_COLOROP, RGTOP_DISABLE);
+	pd3dDevice->SetTextureStageState(1, RGTSS_ALPHAOP, RGTOP_DISABLE);
 
 	m_DebugInfo.pLastColNode->DrawSolidPolygon();
 
 	RSetWBuffer(true);
-	pd3dDevice->SetRenderState(D3DRS_ZWRITEENABLE, true);
-	pd3dDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, false);
+	pd3dDevice->SetRenderState(RGRS_ZWRITEENABLE, true);
+	pd3dDevice->SetRenderState(RGRS_ALPHABLENDENABLE, false);
 
-	pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR, 0x40ffffff);
+	pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR, 0x40ffffff);
 	m_DebugInfo.pLastColNode->DrawSolidPolygonWireframe();
 
-	pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR, 0x40ff00ff);
+	pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR, 0x40ff00ff);
 	m_DebugInfo.pLastColNode->DrawSolidPolygonNormal();
 
-	pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR, 0x40ff0000);
+	pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR, 0x40ff0000);
 
-	pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR, 0x40ffffff);
+	pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR, 0x40ffffff);
 
 #endif
 }
@@ -2318,7 +2293,7 @@ void RBspObject::DrawSolidNode()
 bool RBspObject::CheckWall(const rvector &origin, rvector &targetpos, float Radius, float Height,
 	RCOLLISIONMETHOD method, int nDepth, rplane *impactplane)
 {
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	if (Collision)
 	{
 		auto CheckPrimitive = [&](auto&& func) {
@@ -2353,7 +2328,7 @@ bool RBspObject::CheckWall(const rvector &origin, rvector &targetpos, float Radi
 
 bool RBspObject::CheckSolid(const rvector &pos, float Radius, float Height, RCOLLISIONMETHOD method)
 {
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	if (Collision)
 	{
 		if (method == RCW_CYLINDER)
@@ -2376,7 +2351,7 @@ rvector RBspObject::GetFloor(const rvector &origin, float Radius, float Height, 
 {
 	auto targetpos = origin + rvector(0, 0, -10000);
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	if (Collision)
 	{
 		v3 Hit, Normal;
@@ -2408,7 +2383,7 @@ RBSPMATERIAL *RBspObject::GetMaterial(int nIndex)
 }
 
 RBaseTexture* RBspObject::GetBaseTexture(int n) {
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	if (n >= 0 && static_cast<size_t>(n) < Materials.size())
 		return Materials[n].texture;
 #endif
@@ -2460,7 +2435,7 @@ bool RBspObject::Pick(std::vector<RSBspNode>& Nodes,
 	if (MagSq == 0)
 		return false;
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	if (Collision)
 	{
 		v3 normal;
@@ -2632,7 +2607,7 @@ bool RBspObject::Pick(RSBspNode *pNode, const rvector &v0, const rvector &v1, Pi
 
 RBaseTexture *RBspObject::m_pShadeMap;
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 bool RBspObject::CreateShadeMap(const char *szShadeMap)
 {
 	if (m_pShadeMap)
@@ -2660,15 +2635,15 @@ struct LIGHTBSPVERTEX {
 u32 m_dwLightVBBase = 0;
 LIGHTBSPVERTEX *m_pLightVertex;
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 bool RBspObject::CreateDynamicLightVertexBuffer()
 {
 	InvalidateDynamicLightVertexBuffer();
 	HRESULT hr = RGetDevice()->CreateVertexBuffer(
 		sizeof(LIGHTBSPVERTEX) * LIGHTVERTEXBUFFER_SIZE * 3,
-		D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY,
+		RGUSAGE_DYNAMIC | RGUSAGE_WRITEONLY,
 		LIGHT_BSP_FVF,
-		D3DPOOL_DEFAULT,
+		RGPOOL_DEFAULT,
 		MakeWriteProxy(DynLightVertexBuffer),
 		nullptr);
 
@@ -2688,8 +2663,8 @@ bool RBspObject::FlushLightVB()
 #ifdef _DEBUG
 	g_nCall++;
 #endif
-	HRESULT hr = RGetDevice()->DrawPrimitive(D3DPT_TRIANGLELIST, 0, m_dwLightVBBase);
-	_ASSERT(hr == D3D_OK);
+	HRESULT hr = RGetDevice()->DrawPrimitive(RGPT_TRIANGLELIST, 0, m_dwLightVBBase);
+	_ASSERT(hr == RG_OK);
 	return true;
 }
 
@@ -2697,7 +2672,7 @@ bool RBspObject::LockLightVB()
 {
 	HRESULT hr = DynLightVertexBuffer->Lock(0,
 		LIGHTVERTEXBUFFER_SIZE * sizeof(LIGHTBSPVERTEX),
-		(LPVOID*)&m_pLightVertex, D3DLOCK_DISCARD);
+		(LPVOID*)&m_pLightVertex, RGLOCK_DISCARD);
 	if (FAILED(hr))
 	{
 		return false;
@@ -2707,7 +2682,7 @@ bool RBspObject::LockLightVB()
 	return true;
 }
 
-D3DLIGHT9* g_pTargetLight;
+RGLight* g_pTargetLight;
 u32 g_dwTargetLightColor;
 
 bool RBspObject::DrawLight(RSBspNode *pNode, int nMaterial)
@@ -2795,9 +2770,9 @@ bool RBspObject::DrawLight(RSBspNode *pNode, int nMaterial)
 	return true;
 }
 
-void RBspObject::DrawLight(D3DLIGHT9 *pLight)
+void RBspObject::DrawLight(RGLight *pLight)
 {
-	LPDIRECT3DDEVICE9 pd3dDevice = RGetDevice();
+	RGDevice* pd3dDevice = RGetDevice();
 	if (!VertexBuffer)
 		return;
 
@@ -2825,9 +2800,9 @@ void RBspObject::DrawLight(D3DLIGHT9 *pLight)
 	for (size_t i = 0; i < Materials.size(); i++)
 	{
 		if ((Materials[i % Materials.size()].dwFlags & RM_FLAG_TWOSIDED) == 0)
-			RGetDevice()->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
+			RGetDevice()->SetRenderState(RGRS_CULLMODE, RGCULL_CW);
 		else
-			RGetDevice()->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+			RGetDevice()->SetRenderState(RGRS_CULLMODE, RGCULL_NONE);
 
 		if ((Materials[i % Materials.size()].dwFlags & RM_FLAG_ADDITIVE) == 0)
 		{
@@ -2836,13 +2811,13 @@ void RBspObject::DrawLight(D3DLIGHT9 *pLight)
 			if (pTex)
 			{
 				pd3dDevice->SetTexture(1, pTex->GetTexture());
-				pd3dDevice->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+				pd3dDevice->SetTextureStageState(1, RGTSS_COLORARG1, RGTA_TEXTURE);
 			}
 			else
 			{
 				u32 dwDiffuse = VECTOR2RGB24(Materials[nMaterial].Diffuse);
-				pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR, dwDiffuse);
-				pd3dDevice->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TFACTOR);
+				pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR, dwDiffuse);
+				pd3dDevice->SetTextureStageState(1, RGTSS_COLORARG1, RGTA_TFACTOR);
 			}
 
 			LockLightVB();
@@ -2880,7 +2855,7 @@ bool RBspObject::GenerateLightmap(const char * filename,
 	v3 AmbientLight,
 	RGENERATELIGHTMAPCALLBACK pProgressFn)
 {
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	ClearLightmaps();
 
 	LightmapGenerator Generator{ *this };

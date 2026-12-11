@@ -51,9 +51,11 @@ u32 GetVirtKey(const char *key)
 	return key[0];
 }
 
+char *GetKeyName(u32 nVirtKey, char *out, int maxlen);
+
 template<size_t size>
 char *GetKeyName(u32 nVirtKey, char(&out)[size]) {
-	return GetKeyName(nVirtKey out, size);
+	return GetKeyName(nVirtKey, out, size);
 }
 
 char *GetKeyName(u32 nVirtKey, char *out, int maxlen)

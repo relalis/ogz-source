@@ -127,13 +127,13 @@ void ZInitialLoading::Draw(LOADING_SCENE_MODE mode_, int destIndex_, bool bFlip_
 	float msw2 = msw; 
 	float msh2 = msh;
 
-	D3DFORMAT d3dformat = mBitmaps[miCurrScene].m_pTexture->GetFormat();
+	RGFORMAT d3dformat = mBitmaps[miCurrScene].m_pTexture->GetFormat();
 	
-	if( d3dformat==D3DFMT_DXT1 ||
-		d3dformat==D3DFMT_DXT2 ||
-		d3dformat==D3DFMT_DXT3 ||
-		d3dformat==D3DFMT_DXT4 ||
-		d3dformat==D3DFMT_DXT5 )
+	if( d3dformat==RGFMT_DXT1 ||
+		d3dformat==RGFMT_DXT2 ||
+		d3dformat==RGFMT_DXT3 ||
+		d3dformat==RGFMT_DXT4 ||
+		d3dformat==RGFMT_DXT5 )
 	{
 		msw2 = (float)NextPowerOfTwo((int)msw);
 		msh2 = (float)NextPowerOfTwo((int)msh);
@@ -152,59 +152,59 @@ void ZInitialLoading::Draw(LOADING_SCENE_MODE mode_, int destIndex_, bool bFlip_
 	
 	case MODE_DEFAULT:
 		numDrawing	= 1;
-		RGetDevice()->SetRenderState( D3DRS_ALPHABLENDENABLE, FALSE );
+		RGetDevice()->SetRenderState( RGRS_ALPHABLENDENABLE, FALSE );
 		break;
 	
 	case MODE_FADEOUT:
 		blendFactor		= 1;
 		numDrawing		= FADEIN_NUM_DRAWING;
-		RGetDevice()->SetRenderState( D3DRS_ALPHABLENDENABLE, TRUE );
-		RGetDevice()->SetRenderState( D3DRS_SRCBLEND,D3DBLEND_SRCALPHA );	
-		RGetDevice()->SetRenderState( D3DRS_DESTBLEND,D3DBLEND_INVSRCALPHA );
-		RGetDevice()->SetTextureStageState( 0, D3DTSS_COLORARG1 , D3DTA_TEXTURE );
-		RGetDevice()->SetTextureStageState( 0, D3DTSS_COLOROP, D3DTOP_SELECTARG1 );
-		RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR );
-		RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1 );
+		RGetDevice()->SetRenderState( RGRS_ALPHABLENDENABLE, TRUE );
+		RGetDevice()->SetRenderState( RGRS_SRCBLEND,RGBLEND_SRCALPHA );	
+		RGetDevice()->SetRenderState( RGRS_DESTBLEND,RGBLEND_INVSRCALPHA );
+		RGetDevice()->SetTextureStageState( 0, RGTSS_COLORARG1 , RGTA_TEXTURE );
+		RGetDevice()->SetTextureStageState( 0, RGTSS_COLOROP, RGTOP_SELECTARG1 );
+		RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAARG1, RGTA_TFACTOR );
+		RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAOP, RGTOP_SELECTARG1 );
 		break;
 
 	case MODE_FADEIN:
 		blendFactor		= 0;
 		numDrawing		= FADEOUT_NUM_DRAWING;
-		RGetDevice()->SetRenderState( D3DRS_ALPHABLENDENABLE, TRUE );
-		RGetDevice()->SetRenderState( D3DRS_SRCBLEND,D3DBLEND_SRCALPHA );	
-		RGetDevice()->SetRenderState( D3DRS_DESTBLEND,D3DBLEND_INVSRCALPHA );
-		RGetDevice()->SetTextureStageState( 0, D3DTSS_COLORARG1 , D3DTA_TEXTURE );
-		RGetDevice()->SetTextureStageState( 0, D3DTSS_COLOROP, D3DTOP_SELECTARG1 );
-		RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR );
-		RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1 );
+		RGetDevice()->SetRenderState( RGRS_ALPHABLENDENABLE, TRUE );
+		RGetDevice()->SetRenderState( RGRS_SRCBLEND,RGBLEND_SRCALPHA );	
+		RGetDevice()->SetRenderState( RGRS_DESTBLEND,RGBLEND_INVSRCALPHA );
+		RGetDevice()->SetTextureStageState( 0, RGTSS_COLORARG1 , RGTA_TEXTURE );
+		RGetDevice()->SetTextureStageState( 0, RGTSS_COLOROP, RGTOP_SELECTARG1 );
+		RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAARG1, RGTA_TFACTOR );
+		RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAOP, RGTOP_SELECTARG1 );
 		break;
 	
 	default:
 		numDrawing	= 1;
-		RGetDevice()->SetRenderState( D3DRS_ALPHABLENDENABLE, FALSE );
+		RGetDevice()->SetRenderState( RGRS_ALPHABLENDENABLE, FALSE );
 		break;
 	}
 
 	for( int i = 0 ; i < numDrawing; ++i )
 	{
-		RGetDevice()->Clear( 0 , NULL, D3DCLEAR_TARGET, 0x00000000, 0, 0 );
+		RGetDevice()->Clear( 0 , NULL, RGCLEAR_TARGET, 0x00000000, 0, 0 );
 		if( mode_ == MODE_FADEIN )
 		{
 			blendFactor += 1.0f / FADEIN_NUM_DRAWING;
-			RGetDevice()->SetRenderState(D3DRS_TEXTUREFACTOR, (DWORD)((BYTE)(0xFF*blendFactor))<<24);
+			RGetDevice()->SetRenderState(RGRS_TEXTUREFACTOR, (DWORD)((BYTE)(0xFF*blendFactor))<<24);
 		}
 		else if( mode_ == MODE_FADEOUT )
 		{
 			blendFactor -= 1.0f / FADEOUT_NUM_DRAWING;
-			RGetDevice()->SetRenderState(D3DRS_TEXTUREFACTOR, (DWORD)((BYTE)(0xFF*blendFactor))<<24);
+			RGetDevice()->SetRenderState(RGRS_TEXTUREFACTOR, (DWORD)((BYTE)(0xFF*blendFactor))<<24);
 		}
 
-		RGetDevice()->SetSamplerState( 0, D3DSAMP_MAGFILTER , D3DTEXF_LINEAR);
-		RGetDevice()->SetSamplerState( 0, D3DSAMP_MINFILTER , D3DTEXF_LINEAR);
+		RGetDevice()->SetSamplerState( 0, RGSAMP_MAGFILTER , RGTEXF_LINEAR);
+		RGetDevice()->SetSamplerState( 0, RGSAMP_MINFILTER , RGTEXF_LINEAR);
 	
 		RGetDevice()->SetFVF(ScreenSpaceTexFVF);
 		RGetDevice()->SetTexture(0, mBitmaps[miCurrScene].m_pTexture->GetTexture());
-		RGetDevice()->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, Sprite, sizeof(ScreenSpaceTexVertex));
+		RGetDevice()->DrawPrimitiveUP(RGPT_TRIANGLEFAN, 2, Sprite, sizeof(ScreenSpaceTexVertex));
 
 	//	if( mode_ == MODE_FADEOUT )
 		{
@@ -257,16 +257,16 @@ void ZInitialLoading::DrawBar( float x_, float y_, float w_, float h_, float per
 		{x_ - ADJUST_SIZE, y_ + h_ - ADJUST_SIZE2, 0, 1.0f, 0, 1 },
 	};
 
-	RGetDevice()->SetRenderState( D3DRS_ZENABLE , D3DZB_FALSE );
+	RGetDevice()->SetRenderState( RGRS_ZENABLE , RGZB_FALSE );
 
-//	RGetDevice()->SetTextureStageState( 0, D3DTSS_ADDRESSW, D3DTADDRESS_WRAP );
-	RGetDevice()->SetSamplerState( 0, D3DSAMP_ADDRESSW, D3DTADDRESS_WRAP );
+//	RGetDevice()->SetTextureStageState( 0, RGTSS_ADDRESSW, RGTADDRESS_WRAP );
+	RGetDevice()->SetSamplerState( 0, RGSAMP_ADDRESSW, RGTADDRESS_WRAP );
 
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_COLORARG1 , D3DTA_TEXTURE );
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_COLOROP, D3DTOP_SELECTARG1 );
+	RGetDevice()->SetTextureStageState( 0, RGTSS_COLORARG1 , RGTA_TEXTURE );
+	RGetDevice()->SetTextureStageState( 0, RGTSS_COLOROP, RGTOP_SELECTARG1 );
 	RGetDevice()->SetFVF(ScreenSpaceTexFVF);
 	RGetDevice()->SetTexture(0, mBitmap_Bar[0].m_pTexture->GetTexture());
-	RGetDevice()->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, Sprite, sizeof(ScreenSpaceTexVertex));
+	RGetDevice()->DrawPrimitiveUP(RGPT_TRIANGLEFAN, 2, Sprite, sizeof(ScreenSpaceTexVertex));
 	//Sleep( 0 );
 }
 

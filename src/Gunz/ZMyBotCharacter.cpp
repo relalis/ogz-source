@@ -503,9 +503,9 @@ static void CreateBotCamRenderTarget()
 	const auto Width = RGetScreenWidth();
 	const auto Height = RGetScreenHeight();
 	const auto Levels = 1;
-	const auto Usage = D3DUSAGE_RENDERTARGET;
+	const auto Usage = RGUSAGE_RENDERTARGET;
 	const auto Format = RGetPixelFormat();
-	const auto Pool = D3DPOOL_DEFAULT;
+	const auto Pool = RGPOOL_DEFAULT;
 	if (DXERR(RGetDevice()->CreateTexture(Width, Height, Levels,
 		Usage, Format, Pool,
 		MakeWriteProxy(GetBotInfo().BotCamRenderTarget), nullptr)))
@@ -545,7 +545,7 @@ void ZMyBotCharacter::RenderCam()
 
 	auto dev = RGetDevice();
 
-	D3DPtr<IDirect3DSurface9> RT;
+	RGPtr<RGSurface> RT;
 	GetBotInfo().BotCamRenderTarget->GetSurfaceLevel(0, MakeWriteProxy(RT));
 
 	{
@@ -553,14 +553,14 @@ void ZMyBotCharacter::RenderCam()
 		auto OrigDir = RCameraDirection;
 		auto OrigUp = RCameraUp;
 
-		D3DPtr<IDirect3DSurface9> OrigRT;
+		RGPtr<RGSurface> OrigRT;
 		dev->GetRenderTarget(0, MakeWriteProxy(OrigRT));
 
 		dev->SetRenderTarget(0, RT.get());
 
-		dev->Clear(0, nullptr, D3DCLEAR_TARGET, 0x00000000, 1.0f, 0.0f);
+		dev->Clear(0, nullptr, RGCLEAR_TARGET, 0x00000000, 1.0f, 0.0f);
 
-		RSetTransform(D3DTS_WORLD, IdentityMatrix());
+		RSetTransform(RGTS_WORLD, IdentityMatrix());
 
 		auto Pos = Camera.GetPosition();
 		auto Dir = Camera.GetCurrentDir();
@@ -579,28 +579,28 @@ void ZMyBotCharacter::RenderCam()
 		RSetCamera(OrigPos, OrigPos + OrigDir, OrigUp);
 	}
 
-	dev->Clear(0, nullptr, D3DCLEAR_ZBUFFER, 0x00000000, 1.0f, 0.0f);
+	dev->Clear(0, nullptr, RGCLEAR_ZBUFFER, 0x00000000, 1.0f, 0.0f);
 
-	RSetTransform(D3DTS_WORLD, IdentityMatrix());
+	RSetTransform(RGTS_WORLD, IdentityMatrix());
 
-	dev->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
-	dev->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
-	dev->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ZERO);
-	dev->SetRenderState(D3DRS_ZWRITEENABLE, true);
+	dev->SetRenderState(RGRS_ALPHABLENDENABLE, FALSE);
+	dev->SetRenderState(RGRS_SRCBLEND, RGBLEND_ONE);
+	dev->SetRenderState(RGRS_DESTBLEND, RGBLEND_ZERO);
+	dev->SetRenderState(RGRS_ZWRITEENABLE, true);
 
-	dev->SetRenderState(D3DRS_LIGHTING, FALSE);
-	dev->SetRenderState(D3DRS_ZENABLE, TRUE);
+	dev->SetRenderState(RGRS_LIGHTING, FALSE);
+	dev->SetRenderState(RGRS_ZENABLE, TRUE);
 
 	dev->SetTexture(0, GetBotInfo().BotCamRenderTarget.get());
-	dev->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-	dev->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-	dev->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-	dev->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
-	dev->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+	dev->SetTextureStageState(0, RGTSS_COLORARG1, RGTA_TEXTURE);
+	dev->SetTextureStageState(0, RGTSS_COLORARG2, RGTA_DIFFUSE);
+	dev->SetTextureStageState(0, RGTSS_COLOROP, RGTOP_MODULATE);
+	dev->SetTextureStageState(0, RGTSS_ALPHAOP, RGTOP_SELECTARG2);
+	dev->SetTextureStageState(0, RGTSS_ALPHAARG2, RGTA_DIFFUSE);
 
 	dev->SetTexture(1, nullptr);
-	dev->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-	dev->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+	dev->SetTextureStageState(1, RGTSS_COLOROP, RGTOP_DISABLE);
+	dev->SetTextureStageState(1, RGTSS_ALPHAOP, RGTOP_DISABLE);
 
 	GetRenderer().SetScreenSpaceVertexDeclaration();
 

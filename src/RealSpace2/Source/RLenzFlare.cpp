@@ -21,7 +21,7 @@ sFlareElement			RLenzFlare::msElements[MAX_NUMBER_ELEMENT];
 bool					RLenzFlare::mbIsReady = false;
 RLenzFlare				RLenzFlare::msInstance;
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 bool RLenzFlare::Render( rvector& light_pos_, rvector& centre_, RBspObject* pbsp_  ) 
 {
 	rvector rDir	= light_pos_ - centre_;
@@ -31,8 +31,8 @@ bool RLenzFlare::Render( rvector& light_pos_, rvector& centre_, RBspObject* pbsp
 		return false;
 	}
 
-	auto view = RGetTransform(D3DTS_VIEW);
-	auto proj = RGetTransform(D3DTS_PROJECTION);
+	auto view = RGetTransform(RGTS_VIEW);
+	auto proj = RGetTransform(RGTS_PROJECTION);
 	
 	rvector pos = ( light_pos_ * view * proj ) ;
 	pos.z = 0.0f;
@@ -150,7 +150,7 @@ void RLenzFlare::Initialize()
 	}
 }
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 bool RLenzFlare::draw( float x_, float y_,  float width_, float height_,  
 					  float alpha_,  u32 color_, int textureIndex_ )
 {
@@ -205,22 +205,22 @@ bool RLenzFlare::draw( float x_, float y_,  float width_, float height_,
 		RGetDevice()->SetTexture( 0, NULL );
 	}
 
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_COLORARG2, D3DTA_DIFFUSE );
- 	RGetDevice()->SetTextureStageState( 0, D3DTSS_COLOROP, D3DTOP_MODULATE );
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE );
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1 );
+	RGetDevice()->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_TEXTURE );
+	RGetDevice()->SetTextureStageState( 0, RGTSS_COLORARG2, RGTA_DIFFUSE );
+ 	RGetDevice()->SetTextureStageState( 0, RGTSS_COLOROP, RGTOP_MODULATE );
+	RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAARG1, RGTA_DIFFUSE );
+	RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAOP, RGTOP_SELECTARG1 );
 
-	RGetDevice()->SetRenderState( D3DRS_ALPHABLENDENABLE, TRUE );
-	RGetDevice()->SetRenderState( D3DRS_SRCBLEND, D3DBLEND_SRCALPHA );
-	RGetDevice()->SetRenderState( D3DRS_DESTBLEND, D3DBLEND_ONE );
+	RGetDevice()->SetRenderState( RGRS_ALPHABLENDENABLE, TRUE );
+	RGetDevice()->SetRenderState( RGRS_SRCBLEND, RGBLEND_SRCALPHA );
+	RGetDevice()->SetRenderState( RGRS_DESTBLEND, RGBLEND_ONE );
 	
 	RGetDevice()->SetFVF( RTLVertexType );
-	RGetDevice()->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, vertices, sizeof(RTLVertex));
+	RGetDevice()->DrawPrimitiveUP(RGPT_TRIANGLEFAN, 2, vertices, sizeof(RTLVertex));
 
 	RGetDevice()->SetTexture( 0, NULL );
 
-	RGetDevice()->SetRenderState( D3DRS_ALPHABLENDENABLE, FALSE );
+	RGetDevice()->SetRenderState( RGRS_ALPHABLENDENABLE, FALSE );
 
 	return true;
 }
@@ -257,7 +257,7 @@ bool RLenzFlare::Destroy()
 {
 	for( int i = 0 ; i < MAX_NUMBER_TEXTURE; ++i )
 	{
-#ifdef _WIN32
+#ifdef RS_CLIENT
 		RDestroyBaseTexture( msTextures[i] );
 #endif
 		msTextures[i] = NULL;
@@ -317,13 +317,13 @@ bool RLenzFlare::ReadXmlElement(MXmlElement* PNode,char* Path)
 				{
 					for (int k = 0; k < MAX_NUMBER_TEXTURE; ++k)
 					{
-#ifdef _WIN32
+#ifdef RS_CLIENT
 						RDestroyBaseTexture(msTextures[k]);
 #endif
 					}
 					return false;
 				}
-#ifdef _WIN32
+#ifdef RS_CLIENT
 				msTextures[index++] = RCreateBaseTexture(texture_file_name);
 #endif
 			}

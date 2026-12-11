@@ -3,6 +3,12 @@
 #include "MInetUtil.h"
 #include "defer.h"
 #include "reinterpret.h"
+#ifndef _WIN32
+#undef ntohl
+#undef ntohs
+#undef htonl
+#undef htons
+#endif
 
 #define MAX_RECVBUF_LEN						4096
 #define TCPSOCKET_MAX_SENDQUEUE_LEN			5120
@@ -13,6 +19,7 @@ void MTCPSocketThread::Create()
 	if (IsActive())
 		Destroy();
 
+	m_bKillRequested = false;
 	MThread::Create();
 
 	m_bActive = true;
@@ -23,6 +30,7 @@ void MTCPSocketThread::Destroy() {
 
 	m_bActive = false;
 
+	m_bKillRequested = true;
 	m_KillEvent.SetEvent();
 
 	MThread::Destroy();
@@ -162,6 +170,11 @@ void MClientSocketThread::Run()
 
 	while (true)
 	{
+		// select() style waits return the lowest signalled index, so a busy socket (a match streams packets
+		// constantly) starves the kill event and Destroy()'s join never returns. Check the flag explicitly.
+		if (m_bKillRequested)
+			break;
+
 		const auto Timeout = 100;
 		u32 WaitResult = WaitForMultipleEvents(EventArray, Timeout);
 		if (WaitResult == MSync::WaitFailed)
@@ -179,6 +192,9 @@ void MClientSocketThread::Run()
 
 			// Send Event
 		case 1:
+			// Win32 auto-reset event semantics: consume the signal, otherwise it stays readable forever,
+			// this case keeps winning over the kill event below and Destroy()'s join never returns.
+			m_SendEvent.ResetEvent();
 			if (m_bActive)
 				FlushSend();
 			break;
@@ -792,7 +808,7 @@ bool MClientSocket::Connect(SOCKET* pSocket, const char *szIP, int nPort)
 	u32 result = MSocket::connect(m_Socket, (MSocket::sockaddr*)&addr, sizeof(MSocket::sockaddr_in));
 	if (MSocket::SocketError == result)	{
 		auto Error = MSocket::GetLastError();
-		if (Error != MSocket::Error::WouldBlock) {
+		if (Error != MSocket::Error::WouldBlock && Error != MSocket::Error::InProgess) {
 			LOG_SOCKET_ERROR("connect", result);
 			return false;
 		}

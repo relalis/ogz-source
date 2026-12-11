@@ -47,9 +47,9 @@ void PostProcessManager::End()
 
 			// Disable Z-testing and writing, since we just
 			// want the pixel shader to process every pixel.
-			RGetDevice()->SetRenderState(D3DRS_ZENABLE, false);
-			RGetDevice()->SetRenderState(D3DRS_ZWRITEENABLE, false);
-			RGetDevice()->SetRenderState(D3DRS_ALPHABLENDENABLE, false);
+			RGetDevice()->SetRenderState(RGRS_ZENABLE, false);
+			RGetDevice()->SetRenderState(RGRS_ZWRITEENABLE, false);
+			RGetDevice()->SetRenderState(RGRS_ALPHABLENDENABLE, false);
 
 			// Draw a quad over the entire screen.
 			GetRenderer().SetScreenSpaceVertexDeclaration();
@@ -61,7 +61,7 @@ void PostProcessManager::End()
 	DisableShaders();
 
 	RGetDevice()->StretchRect(RTSurfaces[CurRTIndex].get(), nullptr,
-		OrigRenderTarget.get(), nullptr, D3DTEXF_NONE);
+		OrigRenderTarget.get(), nullptr, RGTEXF_NONE);
 	// We've applied all the effects now.
 	// Final step is resetting the original render target
 	// and rendering the final results to it.
@@ -132,9 +132,9 @@ void PostProcessManager::CreateFrameBuffers()
 		const auto Width = RGetScreenWidth();
 		const auto Height = RGetScreenHeight();
 		const auto Levels = 1;
-		const auto Usage = D3DUSAGE_RENDERTARGET;
+		const auto Usage = RGUSAGE_RENDERTARGET;
 		const auto Format = RGetPixelFormat();
-		const auto Pool = D3DPOOL_DEFAULT;
+		const auto Pool = RGPOOL_DEFAULT;
 		RGetDevice()->CreateTexture(Width, Height, Levels, Usage, Format, Pool, MakeWriteProxy(ptr), nullptr);
 	}
 

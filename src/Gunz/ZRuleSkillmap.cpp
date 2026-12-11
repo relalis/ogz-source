@@ -59,7 +59,7 @@ void CourseManager::Init()
 		std::transform(
 			MapNamePtr, MapNamePtr + MapNameAttr->value_size() + 1,
 			MapName,
-			tolower);
+			[](unsigned char c) { return static_cast<char>(tolower(c)); });
 
 		auto CourseNode = node->first_node("course");
 
@@ -140,7 +140,7 @@ void CourseManager::SetCurrentMap(const char *szMap)
 
 	const int vbsize = PrimitiveCount * sizeof(Line);
 
-	RGetDevice()->CreateVertexBuffer(vbsize, 0, D3DFVF_XYZ, D3DPOOL_MANAGED, MakeWriteProxy(pVB), nullptr);
+	RGetDevice()->CreateVertexBuffer(vbsize, 0, RGFVF_XYZ, RGPOOL_MANAGED, MakeWriteProxy(pVB), nullptr);
 
 	Line *pData;
 	pVB->Lock(0, vbsize, (void **)&pData, 0);
@@ -264,25 +264,25 @@ bool CourseManager::IsInEndZone(const rvector &pos, int CourseIndex) const
 
 void CourseManager::Draw()
 {
-	RGetDevice()->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
-	RGetDevice()->SetRenderState(D3DRS_LIGHTING, FALSE);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_CONSTANT);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_CONSTANT);
-	RGetDevice()->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-	RGetDevice()->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+	RGetDevice()->SetRenderState(RGRS_ALPHABLENDENABLE, FALSE);
+	RGetDevice()->SetRenderState(RGRS_LIGHTING, FALSE);
+	RGetDevice()->SetTextureStageState(0, RGTSS_COLOROP, RGTOP_SELECTARG1);
+	RGetDevice()->SetTextureStageState(0, RGTSS_COLORARG1, RGTA_CONSTANT);
+	RGetDevice()->SetTextureStageState(0, RGTSS_ALPHAOP, RGTOP_SELECTARG1);
+	RGetDevice()->SetTextureStageState(0, RGTSS_ALPHAARG1, RGTA_CONSTANT);
+	RGetDevice()->SetTextureStageState(1, RGTSS_COLOROP, RGTOP_DISABLE);
+	RGetDevice()->SetTextureStageState(1, RGTSS_ALPHAOP, RGTOP_DISABLE);
 	RGetDevice()->SetTexture(0, NULL);
-	RGetDevice()->SetFVF(D3DFVF_XYZ);
-	RGetDevice()->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+	RGetDevice()->SetFVF(RGFVF_XYZ);
+	RGetDevice()->SetRenderState(RGRS_CULLMODE, RGCULL_NONE);
 
-	RGetDevice()->SetTextureStageState(0, D3DTSS_CONSTANT, 0xFFFF0000);
+	RGetDevice()->SetTextureStageState(0, RGTSS_CONSTANT, 0xFFFF0000);
 
 	RGetDevice()->SetStreamSource(0, pVB.get(), 0, sizeof(rvector));
 
-	RSetTransform(D3DTS_WORLD, IdentityMatrix());
+	RSetTransform(RGTS_WORLD, IdentityMatrix());
 
-	RGetDevice()->DrawPrimitive(D3DPT_LINELIST, 0, PrimitiveCount);
+	RGetDevice()->DrawPrimitive(RGPT_LINELIST, 0, PrimitiveCount);
 }
 
 ZRuleSkillmap::ZRuleSkillmap(ZMatch* pMatch) : ZRule(pMatch)

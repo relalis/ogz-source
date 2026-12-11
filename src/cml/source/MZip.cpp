@@ -8,7 +8,7 @@
 #include "zlib_util.h"
 #include <algorithm>
 
-typedef unsigned long dword;
+typedef uint32_t dword; // on-disk field: must be 32 bits (unsigned long is 64-bit on LP64 macOS/Linux)
 typedef unsigned short word;
 
 #define MRS_ZIP_CODE	0x05030207

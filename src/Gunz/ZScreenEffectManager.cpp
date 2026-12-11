@@ -48,8 +48,8 @@ bool ZScreenEffect::IsDeleteTime()
 
 bool ZScreenEffect::DrawCustom(u64 nTime, const rvector& vOffset, float fAngle)
 {
-	RGetDevice()->SetRenderState(D3DRS_ZENABLE, FALSE);
-	RGetDevice()->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+	RGetDevice()->SetRenderState(RGRS_ZENABLE, FALSE);
+	RGetDevice()->SetRenderState(RGRS_CULLMODE, RGCULL_NONE);
 
 	rmatrix World;
 	GetIdentityMatrix(World);
@@ -80,22 +80,22 @@ bool ZScreenEffect::DrawCustom(u64 nTime, const rvector& vOffset, float fAngle)
 	bool ChangeProj = ZGetConfiguration()->GetInterfaceFix() || FOV != GetFOV();
 	if (ChangeProj)
 	{
-		OriginalProjection = RGetTransform(D3DTS_PROJECTION);
+		OriginalProjection = RGetTransform(RGTS_PROJECTION);
 		auto&& Proj = PerspectiveProjectionMatrixViewport(RGetScreenWidth(), RGetScreenHeight(),
 			FOV, 5, 10000);
-		RSetTransform(D3DTS_PROJECTION, Proj);
+		RSetTransform(RGTS_PROJECTION, Proj);
 	}
 
 	View = Offset * View;
 
-	RSetTransform(D3DTS_VIEW, View);
+	RSetTransform(RGTS_VIEW, View);
 
 	m_VMesh.SetWorldMatrix(World);
 	m_VMesh.Render();
 	
 	if (ChangeProj)
 	{
-		RSetTransform(D3DTS_PROJECTION, OriginalProjection);
+		RSetTransform(RGTS_PROJECTION, OriginalProjection);
 	}
 
 	if(m_VMesh.isOncePlayDone()) {
@@ -214,9 +214,9 @@ bool ZBossGaugeEffect::Draw(u64 nTime)
 
 			float fGaugeWidth = width * (m_nVisualValue / (float)nMax);
 
-			DWORD color = D3DCOLOR_ARGB(255, 0xBB, 0, 0);
+			DWORD color = RGCOLOR_ARGB(255, 0xBB, 0, 0);
 
-			RGetDevice()->SetFVF( D3DFVF_XYZRHW | D3DFVF_TEX1 | D3DFVF_DIFFUSE );
+			RGetDevice()->SetFVF( RGFVF_XYZRHW | RGFVF_TEX1 | RGFVF_DIFFUSE );
 			RGetDevice()->SetTexture(0,NULL);
 
 			float fx = 183.0f/800.0f + offset.x/980.0f;
@@ -514,7 +514,7 @@ void DrawGuage(float x,float y,float fWidth,float fHeight,float fLeanDir,DWORD c
 	SETVERTEX(2,x1+fLean,y2,0,	0,1,color);
 	SETVERTEX(3,x2+fLean,y2,0,	1,1,color);
 
-	HRESULT hr=RGetDevice()->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP,2,ver,sizeof(TLVERTEX));
+	HRESULT hr=RGetDevice()->DrawPrimitiveUP(RGPT_TRIANGLESTRIP,2,ver,sizeof(TLVERTEX));
 
 #undef SETVERTEX
 }
@@ -565,7 +565,7 @@ void ZScreenEffectManager::SetGuage_AP(float fAP)
 
 int ZScreenEffectManager::DrawResetGuages()
 {
-	RGetDevice()->SetFVF( D3DFVF_XYZRHW | D3DFVF_TEX1 | D3DFVF_DIFFUSE );
+	RGetDevice()->SetFVF( RGFVF_XYZRHW | RGFVF_TEX1 | RGFVF_DIFFUSE );
 
 	DWORD color = 0xffffffff;
 
@@ -590,17 +590,17 @@ int ZScreenEffectManager::DrawResetGuages()
 	else
 		RGetDevice()->SetTexture(0,NULL);
 
-	color = D3DCOLOR_ARGB(255,  0,128,255);
+	color = RGCOLOR_ARGB(255,  0,128,255);
 
 	DrawGuage(70.f/800.f , 23.f/600.f , min(1.f,_hp) * 138.f/800.f , 13.f/600.f , 1.f ,color);
 
 	// ap
-	color = D3DCOLOR_ARGB(255, 68,193, 62);
+	color = RGCOLOR_ARGB(255, 68,193, 62);
 
 	DrawGuage(84.f/800.f , 50.f/600.f , min(1.f,_ap) * 138.f/800.f , 13.f/600.f , -1.f ,color);
 
 	// exp
-	color = D3DCOLOR_ARGB(255,200,200,200);
+	color = RGCOLOR_ARGB(255,200,200,200);
 
 	DrawGuage(66.f/800.f , 70.f/600.f , min(1.f,m_fGuageEXP) * 138.f/800.f , 4.f/600.f , -1.f ,color);
 
@@ -618,7 +618,7 @@ int ZScreenEffectManager::DrawResetGuages()
 
 void ZScreenEffectManager::DrawGuages()
 {
-	RGetDevice()->SetFVF( D3DFVF_XYZRHW | D3DFVF_TEX1 | D3DFVF_DIFFUSE );
+	RGetDevice()->SetFVF( RGFVF_XYZRHW | RGFVF_TEX1 | RGFVF_DIFFUSE );
 
 	DWORD color = 0xffffffff;
 
@@ -653,27 +653,27 @@ void ZScreenEffectManager::DrawGuages()
 		RGetDevice()->SetTexture(0,NULL);
 
 	// hp
-	if(m_fGuageHP == 1.0f )		color = D3DCOLOR_ARGB(255,  0,128,255);
-	else if(m_fGuageHP > 0.7f)	color = D3DCOLOR_ARGB(255, 69,177,186);
-	else if(m_fGuageHP > 0.3f)	color = D3DCOLOR_ARGB(255,231,220, 24);
-	else						color = D3DCOLOR_ARGB(255,233, 44, 22);
+	if(m_fGuageHP == 1.0f )		color = RGCOLOR_ARGB(255,  0,128,255);
+	else if(m_fGuageHP > 0.7f)	color = RGCOLOR_ARGB(255, 69,177,186);
+	else if(m_fGuageHP > 0.3f)	color = RGCOLOR_ARGB(255,231,220, 24);
+	else						color = RGCOLOR_ARGB(255,233, 44, 22);
 
 	DrawGuage(70.f/800.f , 23.f/600.f , min(1.f,m_fGuageHP) * 138.f/800.f , 13.f/600.f , 1.f ,color);
 
 	// ap
-	color = D3DCOLOR_ARGB(255, 68,193, 62);
+	color = RGCOLOR_ARGB(255, 68,193, 62);
 
 	DrawGuage(84.f/800.f , 50.f/600.f , min(1.f,m_fGuageAP) * 138.f/800.f , 13.f/600.f , -1.f ,color);
 
 	// exp
-	color = D3DCOLOR_ARGB(255,200,200,200);
+	color = RGCOLOR_ARGB(255,200,200,200);
 
 	DrawGuage(66.f/800.f , 70.f/600.f , min(1.f,m_fGuageEXP) * 138.f/800.f , 4.f/600.f , -1.f ,color);
 
 	// alpha
-	RGetDevice()->SetRenderState( D3DRS_ALPHABLENDENABLE, TRUE);
-	RGetDevice()->SetRenderState( D3DRS_SRCBLEND,   D3DBLEND_SRCALPHA );
-	RGetDevice()->SetRenderState( D3DRS_DESTBLEND,  D3DBLEND_INVSRCALPHA );
+	RGetDevice()->SetRenderState( RGRS_ALPHABLENDENABLE, TRUE);
+	RGetDevice()->SetRenderState( RGRS_SRCBLEND,   RGBLEND_SRCALPHA );
+	RGetDevice()->SetRenderState( RGRS_DESTBLEND,  RGBLEND_INVSRCALPHA );
 
 	if(render_cur_hp) {
 
@@ -695,7 +695,7 @@ void ZScreenEffectManager::DrawGuages()
 		DrawGuage(84.f/800.f+x , 50.f/600.f , w , 13.f/600.f , -1.f ,color);
 	}
 
-	RGetDevice()->SetRenderState( D3DRS_ALPHABLENDENABLE, FALSE);
+	RGetDevice()->SetRenderState( RGRS_ALPHABLENDENABLE, FALSE);
 
 }
 
@@ -708,8 +708,8 @@ void ZScreenEffectManager::Draw()
 
 	if(!ZGetGameInterface()->GetCombatInterface()->GetObserverMode())
 	{
-		RGetDevice()->SetRenderState(D3DRS_ALPHATESTENABLE,	FALSE);
-		RGetDevice()->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+		RGetDevice()->SetRenderState(RGRS_ALPHATESTENABLE,	FALSE);
+		RGetDevice()->SetRenderState(RGRS_ALPHABLENDENABLE, FALSE);
 
 		if(pTargetCharacter) {
 
@@ -788,9 +788,9 @@ void ZScreenEffectManager::Draw()
 		}
 	}
 
-	LPDIRECT3DDEVICE9 pd3dDevice=RGetDevice();
-	pd3dDevice->SetSamplerState( 0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR );
-	pd3dDevice->SetSamplerState( 0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR );
+	RGDevice* pd3dDevice=RGetDevice();
+	pd3dDevice->SetSamplerState( 0, RGSAMP_MINFILTER, RGTEXF_LINEAR );
+	pd3dDevice->SetSamplerState( 0, RGSAMP_MAGFILTER, RGTEXF_LINEAR );
 
 	if ( !g_pGame->IsReplay() || g_pGame->IsShowReplayInfo())
 	{

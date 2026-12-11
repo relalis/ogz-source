@@ -6,14 +6,24 @@
 #undef CreateEvent
 #else
 #include <unistd.h>
+#include <cerrno>
+#include <fcntl.h>
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <sys/ioctl.h>
 #include <arpa/inet.h>
+#include <netinet/in.h>
+#include <algorithm>
 #include <netdb.h>
 #endif
 
 #include "MSocket.h"
+#ifndef _WIN32
+#undef ntohl
+#undef ntohs
+#undef htonl
+#undef htons
+#endif
 #include "MSync.h"
 #include "MDebug.h"
 #include "MInetUtil.h"
@@ -185,6 +195,8 @@ int EventSelect(SOCKET Socket, MSignalEvent& EventHandle, int NetworkEvents)
 	return 0;
 }
 
+static u32 ErrnoToCode(int e);
+
 int EnumNetworkEvents(SOCKET Socket, MSignalEvent& EventHandle, NetworkEvents* Out)
 {
 	Out->NetworkEventsSet = 0;
@@ -198,6 +210,9 @@ int EnumNetworkEvents(SOCKET Socket, MSignalEvent& EventHandle, NetworkEvents* O
 		if (EventHandle.Events & MSignalEvent::Close && IsClosed())
 		{
 			Out->NetworkEventsSet |= FD::CLOSE;
+			// Windows reports FD_CLOSE once. An EOF'd socket stays readable forever, so stop
+			// selecting on it or the disconnect handler would run on every poll.
+			EventHandle.Events &= ~(MSignalEvent::Close | MSignalEvent::Read);
 		}
 		else
 		{
@@ -220,6 +235,14 @@ int EnumNetworkEvents(SOCKET Socket, MSignalEvent& EventHandle, NetworkEvents* O
 	}
 	for (auto& e : Out->ErrorCode)
 		e = 0;
+	if (Out->NetworkEventsSet & FD::CONNECT)
+	{
+		// A non-blocking connect reports completion as "writable"; the outcome is in SO_ERROR.
+		int err = 0;
+		socklen_t len = sizeof(err);
+		if (::getsockopt(Socket, SOL_SOCKET, SO_ERROR, &err, &len) == 0 && err != 0)
+			Out->ErrorCode[bsr(FD::CONNECT)] = ErrnoToCode(err);
+	}
 	return 0;
 }
 
@@ -233,14 +256,53 @@ int GetNetworkEventValue(const NetworkEvents & Events, int Flag)
 	return Events.ErrorCode[bsr(Flag)];
 }
 
+// MSocket::Error uses Windows (WSA) numbering, so errno values must be translated or every
+// comparison against it (WouldBlock, ConnectionReset, ...) silently fails on POSIX.
+static const struct { int Errno; u32 Code; } ErrnoTable[] = {
+	{ EINTR, Error::Interrupted }, { EBADF, Error::BadFile }, { EACCES, Error::AccessDenied },
+	{ EFAULT, Error::Fault }, { EINVAL, Error::Invalid }, { EMFILE, Error::TooManyOpenFiles },
+	{ EWOULDBLOCK, Error::WouldBlock }, { EINPROGRESS, Error::InProgess }, { EALREADY, Error::Already },
+	{ ENOTSOCK, Error::NotSock }, { EDESTADDRREQ, Error::DestAddrReq }, { EMSGSIZE, Error::MsgSize },
+	{ EPROTOTYPE, Error::Prototype }, { ENOPROTOOPT, Error::NoProtoOpt },
+	{ EPROTONOSUPPORT, Error::ProtoNoSupport }, { ESOCKTNOSUPPORT, Error::SocketNoSupport },
+	{ EOPNOTSUPP, Error::OperationNotSupported }, { EPFNOSUPPORT, Error::PFNoSupport },
+	{ EAFNOSUPPORT, Error::AFNoSupport }, { EADDRINUSE, Error::AddressInUse },
+	{ EADDRNOTAVAIL, Error::AddressNotAvailable }, { ENETDOWN, Error::NetDown },
+	{ ENETUNREACH, Error::NetUnreachable }, { ENETRESET, Error::NetReset },
+	{ ECONNABORTED, Error::ConnectionAborted }, { ECONNRESET, Error::ConnectionReset },
+	{ ENOBUFS, Error::NoBufs }, { EISCONN, Error::IsConn }, { ENOTCONN, Error::NotConn },
+	{ ESHUTDOWN, Error::Shutdown }, { ETOOMANYREFS, Error::TooManyRefs }, { ETIMEDOUT, Error::TimedOut },
+	{ ECONNREFUSED, Error::ConnectionRefused }, { ELOOP, Error::Loop },
+	{ ENAMETOOLONG, Error::NameTooLong }, { EHOSTDOWN, Error::HostDown },
+	{ EHOSTUNREACH, Error::HostUnreachable },
+};
+
+static u32 ErrnoToCode(int e)
+{
+	if (e == EAGAIN)
+		e = EWOULDBLOCK;
+	for (auto& x : ErrnoTable)
+		if (x.Errno == e)
+			return x.Code;
+	return u32(e);
+}
+
+static int CodeToErrno(u32 c)
+{
+	for (auto& x : ErrnoTable)
+		if (x.Code == c)
+			return x.Errno;
+	return int(c);
+}
+
 u32 GetLastError()
 {
-	return u32(errno);
+	return ErrnoToCode(errno);
 }
 
 bool GetErrorString(u32 ErrorCode, char* Output, size_t OutputSize)
 {
-	return strerror_safe(int(ErrorCode), Output, OutputSize) != 0;
+	return strerror_safe(CodeToErrno(ErrorCode), Output, OutputSize) != 0;
 }
 
 bool GetErrorString(u32 ErrorCode, std::string& Output)
@@ -302,18 +364,92 @@ static Ret call(Ret (CALL_API *func)(FuncArgs...), Args... args) {
 }
 }
 
+
+#ifndef _MSC_VER
+// The game's MSocket::sockaddr_in has the Windows layout (16-bit family, no length byte). BSD-derived systems such as
+// macOS lay struct sockaddr_in out differently (8-bit length + 8-bit family), so handing the Windows layout straight to
+// the kernel gives it sin_len = 2 and family = AF_UNSPEC; UDP sendto then fails with EAFNOSUPPORT. Translate at the
+// boundary, in both directions. Other address families pass through untouched.
+namespace sockaddr_xlat {
+inline bool IsWinInet(const MSocket::sockaddr* a, int len) {
+	return a && len >= int(sizeof(MSocket::sockaddr_in)) &&
+		reinterpret_cast<const MSocket::sockaddr_in*>(a)->sin_family == 2 /*AF_INET*/;
+}
+inline int ToNative(const MSocket::sockaddr* in, int len, ::sockaddr_in& out) {
+	auto& w = *reinterpret_cast<const MSocket::sockaddr_in*>(in);
+	memset(&out, 0, sizeof(out));
+#ifdef __APPLE__
+	out.sin_len = sizeof(out);
+#endif
+	out.sin_family = AF_INET;
+	out.sin_port = w.sin_port;
+	memcpy(&out.sin_addr, &w.sin_addr, 4);
+	return int(sizeof(out));
+}
+inline void FromNative(const ::sockaddr_in& n, MSocket::sockaddr* out, int* len) {
+	MSocket::sockaddr_in w{};
+	w.sin_family = 2;
+	w.sin_port = n.sin_port;
+	memcpy(&w.sin_addr, &n.sin_addr, 4);
+	memcpy(out, &w, sizeof(w));
+	if (len) *len = int(sizeof(w));
+}
+// Calls f(native addr, native len) for an input address.
+template <typename F>
+inline int WithInput(const MSocket::sockaddr* a, int len, F f) {
+	if (IsWinInet(a, len)) {
+		::sockaddr_in n;
+		int nl = ToNative(a, len, n);
+		return f(reinterpret_cast<const ::sockaddr*>(&n), nl);
+	}
+	return f(reinterpret_cast<const ::sockaddr*>(a), len);
+}
+// Calls f(native buffer, native len ptr) for an output address and translates AF_INET results back.
+template <typename F>
+inline int WithOutput(MSocket::sockaddr* a, int* len, F f) {
+	if (!a || !len)
+		return f(nullptr, nullptr);
+	::sockaddr_storage st;
+	memset(&st, 0, sizeof(st));
+	socklen_t sl = sizeof(st);
+	int r = f(reinterpret_cast<::sockaddr*>(&st), &sl);
+	if (r != -1) {
+		if (st.ss_family == AF_INET)
+			FromNative(*reinterpret_cast<::sockaddr_in*>(&st), a, len);
+		else {
+			memcpy(a, &st, std::min<size_t>(sl, size_t(*len)));
+			*len = int(sl);
+		}
+	}
+	return r;
+}
+}
+#endif
+
 SOCKET MSOCKET_CALL accept(
 	SOCKET s,
 	struct sockaddr *addr,
 	int *addrlen) {
+#ifdef _MSC_VER
 	return detail::call(::accept, s, addr, addrlen);
+#else
+	SOCKET Ret = -1;
+	sockaddr_xlat::WithOutput(addr, addrlen, [&](::sockaddr* a, socklen_t* l) {
+		Ret = ::accept(s, a, l);
+		return Ret == SOCKET(-1) ? -1 : 0; });
+	return Ret;
+#endif
 }
 
 int MSOCKET_CALL bind(
 	SOCKET s,
 	const struct sockaddr *addr,
 	int namelen) {
+#ifdef _MSC_VER
 	return ::bind(s, reinterpret_cast<const ::sockaddr*>(addr), namelen);
+#else
+	return sockaddr_xlat::WithInput(addr, namelen, [&](const ::sockaddr* a, int l) { return ::bind(s, a, l); });
+#endif
 }
 
 int MSOCKET_CALL closesocket(SOCKET s) {
@@ -328,7 +464,11 @@ int MSOCKET_CALL connect(
 	SOCKET s,
 	const struct sockaddr *name,
 	int namelen) {
+#ifdef _MSC_VER
 	return ::connect(s, reinterpret_cast<const ::sockaddr*>(name), namelen);
+#else
+	return sockaddr_xlat::WithInput(name, namelen, [&](const ::sockaddr* a, int l) { return ::connect(s, a, l); });
+#endif
 }
 
 int MSOCKET_CALL ioctlsocket(
@@ -338,6 +478,14 @@ int MSOCKET_CALL ioctlsocket(
 #ifdef _MSC_VER
 	return ::ioctlsocket(s, cmd, (unsigned long*)argp);
 #else
+	// The FIO constants are the BSD/Windows encodings; they are only valid ioctl requests on BSD-derived
+	// systems, so go through fcntl for the one used here.
+	if (cmd == long(FIO::NBIO)) {
+		const int flags = fcntl(s, F_GETFL, 0);
+		if (flags < 0)
+			return -1;
+		return fcntl(s, F_SETFL, (argp && *argp) ? (flags | O_NONBLOCK) : (flags & ~O_NONBLOCK));
+	}
 	return ::ioctl(s, cmd, argp);
 #endif
 }
@@ -346,14 +494,22 @@ int MSOCKET_CALL getpeername(
 	SOCKET s,
 	struct sockaddr *name,
 	int * namelen) {
+#ifdef _MSC_VER
 	return detail::call(::getpeername, s, name, namelen);
+#else
+	return sockaddr_xlat::WithOutput(name, namelen, [&](::sockaddr* a, socklen_t* l) { return ::getpeername(s, a, l); });
+#endif
 }
 
 int MSOCKET_CALL getsockname(
 	SOCKET s,
 	struct sockaddr *name,
 	int * namelen) {
+#ifdef _MSC_VER
 	return detail::call(::getsockname, s, name, namelen);
+#else
+	return sockaddr_xlat::WithOutput(name, namelen, [&](::sockaddr* a, socklen_t* l) { return ::getsockname(s, a, l); });
+#endif
 }
 
 int MSOCKET_CALL getsockopt(
@@ -365,12 +521,29 @@ int MSOCKET_CALL getsockopt(
 	return detail::call(::getsockopt, s, level, optname, optval, optlen);
 }
 
+// macOS headers define hton*/ntoh* as macros (not functions), so ::htonl may not exist.
+#undef htonl
+#undef htons
+#undef ntohl
+#undef ntohs
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+#define MSOCKET_HTONL(x) (x)
+#define MSOCKET_HTONS(x) (x)
+#define MSOCKET_NTOHL(x) (x)
+#define MSOCKET_NTOHS(x) (x)
+#else
+#define MSOCKET_HTONL(x) __builtin_bswap32(x)
+#define MSOCKET_HTONS(x) __builtin_bswap16(x)
+#define MSOCKET_NTOHL(x) __builtin_bswap32(x)
+#define MSOCKET_NTOHS(x) __builtin_bswap16(x)
+#endif
+
 u32 MSOCKET_CALL htonl(u32 hostlong) {
-	return ::htonl(hostlong);
+	return MSOCKET_HTONL(hostlong);
 }
 
 u16 MSOCKET_CALL htons(u16 hostshort) {
-	return ::htons(hostshort);
+	return MSOCKET_HTONS(hostshort);
 }
 
 /*unsigned long MSOCKET_CALL inet_addr(const char * cp) {
@@ -558,11 +731,11 @@ int MSOCKET_CALL listen(
 }
 
 u32 MSOCKET_CALL ntohl(u32 netlong) {
-	return ::ntohl(netlong);
+	return MSOCKET_NTOHL(netlong);
 }
 
 u16 MSOCKET_CALL ntohs(u16 netshort) {
-	return ::ntohs(netshort);
+	return MSOCKET_NTOHS(netshort);
 }
 
 int MSOCKET_CALL recv(
@@ -580,7 +753,15 @@ int MSOCKET_CALL recvfrom(
 	int flags,
 	struct sockaddr * from,
 	int * fromlen) {
+#ifdef _MSC_VER
 	return detail::call(::recvfrom, s, buf, len, flags, from, fromlen);
+#else
+	int Ret = -1;
+	sockaddr_xlat::WithOutput(from, fromlen, [&](::sockaddr* a, socklen_t* l) {
+		Ret = int(::recvfrom(s, buf, len, flags, a, l));
+		return Ret < 0 ? -1 : 0; });
+	return Ret;
+#endif
 }
 
 /*int MSOCKET_CALL select(
@@ -607,7 +788,12 @@ int MSOCKET_CALL sendto(
 	int flags,
 	const struct sockaddr *to,
 	int tolen) {
+#ifdef _MSC_VER
 	return ::sendto(s, buf, len, flags, reinterpret_cast<const ::sockaddr*>(to), tolen);
+#else
+	return sockaddr_xlat::WithInput(to, tolen, [&](const ::sockaddr* a, int l) {
+		return int(::sendto(s, buf, len, flags, a, l)); });
+#endif
 }
 
 int MSOCKET_CALL setsockopt(

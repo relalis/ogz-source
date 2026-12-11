@@ -1,7 +1,6 @@
 #include "stdafx.h"
 #include "ZProfiler.h"
 
-#include "mmsystem.h"
 
 ZProfiler::ZProfiler(void) : m_nRingHead(0)
 {
@@ -31,7 +30,7 @@ void ZProfiler::Update()
 
 void ZProfiler::Render()
 {
-	static D3DXVECTOR4 v[FRAME_RING_BUFFER_SIZE];
+	static v4 v[FRAME_RING_BUFFER_SIZE];
 	int nRingIndex = m_nRingHead;
 	for(int i=0;i<FRAME_RING_BUFFER_SIZE;i++)
 	{
@@ -42,15 +41,15 @@ void ZProfiler::Render()
 		nRingIndex = (nRingIndex +1) % FRAME_RING_BUFFER_SIZE;
 	}
 
-	RGetDevice()->SetFVF( D3DFVF_XYZRHW );
-	RGetDevice()->SetRenderState(D3DRS_ZENABLE, FALSE );
-	RGetDevice()->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TFACTOR);
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_SELECTARG1 );
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_SELECTARG1 );
-	RGetDevice()->SetTextureStageState( 1, D3DTSS_COLOROP,   D3DTOP_DISABLE );
-	RGetDevice()->SetTextureStageState( 1, D3DTSS_ALPHAOP,   D3DTOP_DISABLE );
-	RGetDevice()->SetRenderState(D3DRS_TEXTUREFACTOR ,   0xff00ffff);
-	RGetDevice()->DrawPrimitiveUP(D3DPT_LINESTRIP,FRAME_RING_BUFFER_SIZE-1,&v,sizeof(D3DXVECTOR4));
+	RGetDevice()->SetFVF( RGFVF_XYZRHW );
+	RGetDevice()->SetRenderState(RGRS_ZENABLE, FALSE );
+	RGetDevice()->SetRenderState(RGRS_CULLMODE, RGCULL_NONE);
+	RGetDevice()->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_TFACTOR);
+	RGetDevice()->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_SELECTARG1 );
+	RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAARG1, RGTA_TFACTOR);
+	RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAOP,   RGTOP_SELECTARG1 );
+	RGetDevice()->SetTextureStageState( 1, RGTSS_COLOROP,   RGTOP_DISABLE );
+	RGetDevice()->SetTextureStageState( 1, RGTSS_ALPHAOP,   RGTOP_DISABLE );
+	RGetDevice()->SetRenderState(RGRS_TEXTUREFACTOR ,   0xff00ffff);
+	RGetDevice()->DrawPrimitiveUP(RGPT_LINESTRIP,FRAME_RING_BUFFER_SIZE-1,&v,sizeof(v4));
 }

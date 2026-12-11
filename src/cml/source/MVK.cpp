@@ -25,6 +25,8 @@ bool GetKeyName(char* Output, size_t OutputSize, u32 VirtualKeyCode, bool Extend
 
 #else
 
+// Weak: the UNIX/macOS client provides a real implementation in platform/SdlWindow.cpp.
+__attribute__((weak))
 bool GetKeyName(char* Output, size_t OutputSize, u32 VirtualKeyCode, bool Extended)
 {
 	return false;

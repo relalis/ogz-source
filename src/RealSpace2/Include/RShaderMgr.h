@@ -24,11 +24,11 @@ public:
 	void OnInvalidate();
 	void OnRestore();
 
-	LPDIRECT3DVERTEXSHADER9 getShader(int i_);
-	LPDIRECT3DVERTEXDECLARATION9 getShaderDecl(int i);
+	RGVertexShader* getShader(int i_);
+	RGVertexDeclaration* getShaderDecl(int i);
 	void setMtrl(color_r32& rColor_, float fVisAlpha_);
 	void setMtrl(class RMtrl* pMtrl_, float fVisAlpha_);
-	void setLight(int iLignt_, D3DLIGHT9* pLight_);
+	void setLight(int iLignt_, RGLight* pLight_);
 	void setAmbient(u32 value_);
 	void LightEnable(int iLignt_, bool bEnable_);
 
@@ -44,13 +44,13 @@ public:
 	static RShaderMgr msInstance;
 	static bool mbUsingShader;
 	static RMtrl* mpMtrl;
-	static D3DLIGHT9 mLight[MAX_LIGHT];
+	static RGLight mLight[MAX_LIGHT];
 
 private:
 	void init();
 
-	std::vector<D3DPtr<IDirect3DVertexShader9>> m_ShaderVec;
-	std::vector<D3DPtr<IDirect3DVertexDeclaration9>> m_ShaderDeclVec;
+	std::vector<RGPtr<RGVertexShader>> m_ShaderVec;
+	std::vector<RGPtr<RGVertexDeclaration>> m_ShaderDeclVec;
 
 	bool	mbLight[2];
 };

@@ -805,9 +805,9 @@ void ZCharacter::OnDraw()
 
 	if (g_pGame->m_bShowWireframe)
 	{
-		RGetDevice()->SetRenderState(D3DRS_LIGHTING, FALSE);
-		RGetDevice()->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_DIFFUSE);
-		RGetDevice()->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+		RGetDevice()->SetRenderState(RGRS_LIGHTING, FALSE);
+		RGetDevice()->SetTextureStageState(0, RGTSS_COLORARG1, RGTA_DIFFUSE);
+		RGetDevice()->SetTextureStageState(0, RGTSS_COLOROP, RGTOP_SELECTARG1);
 	}
 
 	// If we're falling into the abyss, disable fog
@@ -815,7 +815,7 @@ void ZCharacter::OnDraw()
 	bool bNarakSetState = m_bFallingToNarak && g_pGame->GetWorld()->IsFogVisible();
 	if (bNarakSetState)
 	{
-		RGetDevice()->SetRenderState(D3DRS_FOGENABLE, FALSE);
+		RGetDevice()->SetRenderState(RGRS_FOGENABLE, FALSE);
 		RSetWBuffer(false);
 	}
 

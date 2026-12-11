@@ -467,7 +467,7 @@ bool ZMapDesc::LoadSmokeDesc(const char* pFileName)
 
 				int r,g,b;
 				sscanf_s( Attribute, "%d,%d,%d", &r,&g,&b );
-				pMapSmoke->m_dwColor = D3DCOLOR_ARGB(0,min(r,255),min(g,255),min(b,255));
+				pMapSmoke->m_dwColor = RGCOLOR_ARGB(0,min(r,255),min(g,255),min(b,255));
 			}
 		}
 	}

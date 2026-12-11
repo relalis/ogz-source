@@ -271,7 +271,7 @@ bool ZGameInput::OnDebugEvent(MEvent* pEvent)
 
 							if(pNewActor->m_pVMesh && pNPCInfo) {
 
-								D3DCOLORVALUE color;
+								RGColorValue color;
 
 								color.r = pNPCInfo->vColor.x;
 								color.g = pNPCInfo->vColor.y;

@@ -6,9 +6,9 @@
 _USING_NAMESPACE_REALSPACE2
 _NAMESPACE_REALSPACE2_BEGIN
 
-const u32 POINTVERTEX::FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE;
+const u32 POINTVERTEX::FVF = RGFVF_XYZ | RGFVF_DIFFUSE;
 
-LPDIRECT3DVERTEXBUFFER9 RParticleSystem::m_pVB=NULL;
+RGVertexBuffer* RParticleSystem::m_pVB=NULL;
 DWORD RParticleSystem::m_dwBase=DISCARD_COUNT;
 
 bool RParticle::Update(float fTimeElapsed)
@@ -66,11 +66,11 @@ bool RParticles::Draw()
  	if(size()==0)
 		return true;
 
-	LPDIRECT3DDEVICE9 pd3dDevice=RGetDevice();
+	RGDevice* pd3dDevice=RGetDevice();
 
 	HRESULT hr;
 
-	pd3dDevice->SetRenderState( D3DRS_POINTSIZE,     FtoDW(m_fSize) );
+	pd3dDevice->SetRenderState( RGRS_POINTSIZE,     FtoDW(m_fSize) );
 
 	pd3dDevice->SetTexture(0,m_Texture->GetTexture());
 
@@ -83,17 +83,17 @@ bool RParticles::Draw()
 		RParticleSystem::m_dwBase = 0;
 
 	if( FAILED( RParticleSystem::m_pVB->Lock( RParticleSystem::m_dwBase * sizeof(POINTVERTEX), FLUSH_COUNT * sizeof(POINTVERTEX),
-		(VOID**) &pVertices, RParticleSystem::m_dwBase ? D3DLOCK_NOOVERWRITE : D3DLOCK_DISCARD ) ) )
+		(VOID**) &pVertices, RParticleSystem::m_dwBase ? RGLOCK_NOOVERWRITE : RGLOCK_DISCARD ) ) )
 	{
 		return false;
 	}
 
 
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_COLOROP, D3DTOP_MODULATE );
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_COLORARG2, D3DTA_DIFFUSE );
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1 );
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_COLOROP, RGTOP_MODULATE );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_TEXTURE );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_COLORARG2, RGTA_DIFFUSE );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_ALPHAOP, RGTOP_SELECTARG1 );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_ALPHAARG1, RGTA_DIFFUSE );
 //*/
 
 	for(iterator i=begin();i!=end();i++)
@@ -125,7 +125,7 @@ bool RParticles::Draw()
 			{
 				RParticleSystem::m_pVB->Unlock();
 
-				if(FAILED( hr = pd3dDevice->DrawPrimitive( D3DPT_POINTLIST, RParticleSystem::m_dwBase, dwNumParticlesToRender)))
+				if(FAILED( hr = pd3dDevice->DrawPrimitive( RGPT_POINTLIST, RParticleSystem::m_dwBase, dwNumParticlesToRender)))
 					return false;
 
 				RParticleSystem::m_dwBase += FLUSH_COUNT;
@@ -134,7 +134,7 @@ bool RParticles::Draw()
 					RParticleSystem::m_dwBase = 0;
 
 				if( FAILED( hr = RParticleSystem::m_pVB->Lock( RParticleSystem::m_dwBase * sizeof(POINTVERTEX), FLUSH_COUNT * sizeof(POINTVERTEX),
-					(VOID**) &pVertices, RParticleSystem::m_dwBase ? D3DLOCK_NOOVERWRITE : D3DLOCK_DISCARD ) ) )
+					(VOID**) &pVertices, RParticleSystem::m_dwBase ? RGLOCK_NOOVERWRITE : RGLOCK_DISCARD ) ) )
 				{
 					return false;
 				}
@@ -151,7 +151,7 @@ bool RParticles::Draw()
 	// Render any remaining particles
 	if( dwNumParticlesToRender )
 	{
-		if(FAILED(hr = pd3dDevice->DrawPrimitive( D3DPT_POINTLIST, RParticleSystem::m_dwBase, dwNumParticlesToRender )))
+		if(FAILED(hr = pd3dDevice->DrawPrimitive( RGPT_POINTLIST, RParticleSystem::m_dwBase, dwNumParticlesToRender )))
 			return false;
 	}
 
@@ -200,12 +200,12 @@ void RParticleSystem::Destroy()
 
 bool RParticleSystem::Restore()
 {
-	LPDIRECT3DDEVICE9 pd3dDevice=RGetDevice();
+	RGDevice* pd3dDevice=RGetDevice();
 
 	HRESULT hr;
 	if(FAILED(hr = pd3dDevice->CreateVertexBuffer( DISCARD_COUNT * 
-		sizeof(POINTVERTEX), D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY | D3DUSAGE_POINTS, 
-		POINTVERTEX::FVF, D3DPOOL_DEFAULT, &RParticleSystem::m_pVB ,NULL)))
+		sizeof(POINTVERTEX), RGUSAGE_DYNAMIC | RGUSAGE_WRITEONLY | RGUSAGE_POINTS, 
+		POINTVERTEX::FVF, RGPOOL_DEFAULT, &RParticleSystem::m_pVB ,NULL)))
 	{
 		return false;
 	}
@@ -222,24 +222,24 @@ bool RParticleSystem::Invalidate()
 
 void RParticleSystem::BeginState()
 {
-	LPDIRECT3DDEVICE9 pd3dDevice=RGetDevice();
+	RGDevice* pd3dDevice=RGetDevice();
 
 	// Set the render states for using point sprites
-	pd3dDevice->SetRenderState( D3DRS_POINTSPRITEENABLE, TRUE );
-	pd3dDevice->SetRenderState( D3DRS_POINTSCALEENABLE,  TRUE );
-	pd3dDevice->SetRenderState( D3DRS_POINTSIZE_MIN, FtoDW(0.00f) );
-	pd3dDevice->SetRenderState( D3DRS_POINTSCALE_A,  FtoDW(0.00f) );
-	pd3dDevice->SetRenderState( D3DRS_POINTSCALE_B,  FtoDW(0.00f) );
-	pd3dDevice->SetRenderState( D3DRS_POINTSCALE_C,  FtoDW(1.00f) );
+	pd3dDevice->SetRenderState( RGRS_POINTSPRITEENABLE, TRUE );
+	pd3dDevice->SetRenderState( RGRS_POINTSCALEENABLE,  TRUE );
+	pd3dDevice->SetRenderState( RGRS_POINTSIZE_MIN, FtoDW(0.00f) );
+	pd3dDevice->SetRenderState( RGRS_POINTSCALE_A,  FtoDW(0.00f) );
+	pd3dDevice->SetRenderState( RGRS_POINTSCALE_B,  FtoDW(0.00f) );
+	pd3dDevice->SetRenderState( RGRS_POINTSCALE_C,  FtoDW(1.00f) );
 
-	pd3dDevice->SetRenderState( D3DRS_ALPHABLENDENABLE, TRUE );
-	pd3dDevice->SetRenderState( D3DRS_SRCBLEND,  D3DBLEND_ONE );
-	pd3dDevice->SetRenderState( D3DRS_DESTBLEND, D3DBLEND_ONE );
-	pd3dDevice->SetRenderState( D3DRS_LIGHTING,  FALSE );
-	pd3dDevice->SetRenderState( D3DRS_CULLMODE,  D3DCULL_NONE );
-	pd3dDevice->SetRenderState( D3DRS_SHADEMODE, D3DSHADE_FLAT );
+	pd3dDevice->SetRenderState( RGRS_ALPHABLENDENABLE, TRUE );
+	pd3dDevice->SetRenderState( RGRS_SRCBLEND,  RGBLEND_ONE );
+	pd3dDevice->SetRenderState( RGRS_DESTBLEND, RGBLEND_ONE );
+	pd3dDevice->SetRenderState( RGRS_LIGHTING,  FALSE );
+	pd3dDevice->SetRenderState( RGRS_CULLMODE,  RGCULL_NONE );
+	pd3dDevice->SetRenderState( RGRS_SHADEMODE, RGSHADE_FLAT );
 
-	pd3dDevice->SetRenderState( D3DRS_ZWRITEENABLE, FALSE);
+	pd3dDevice->SetRenderState( RGRS_ZWRITEENABLE, FALSE);
 
 
 	// Set up the vertex buffer to be rendered
@@ -248,17 +248,17 @@ void RParticleSystem::BeginState()
 
 	rmatrix World;
 	GetIdentityMatrix(World);
-	RSetTransform(D3DTS_WORLD, World);
+	RSetTransform(RGTS_WORLD, World);
 }
 
 void RParticleSystem::EndState()
 {
-	LPDIRECT3DDEVICE9 pd3dDevice=RGetDevice();
+	RGDevice* pd3dDevice=RGetDevice();
 	// Reset render states
-	pd3dDevice->SetRenderState( D3DRS_POINTSPRITEENABLE, FALSE );
-	pd3dDevice->SetRenderState( D3DRS_POINTSCALEENABLE,  FALSE );
-	pd3dDevice->SetRenderState( D3DRS_ZWRITEENABLE, TRUE);
-	pd3dDevice->SetRenderState( D3DRS_SHADEMODE, D3DSHADE_GOURAUD );
+	pd3dDevice->SetRenderState( RGRS_POINTSPRITEENABLE, FALSE );
+	pd3dDevice->SetRenderState( RGRS_POINTSCALEENABLE,  FALSE );
+	pd3dDevice->SetRenderState( RGRS_ZWRITEENABLE, TRUE);
+	pd3dDevice->SetRenderState( RGRS_SHADEMODE, RGSHADE_GOURAUD );
 
 	pd3dDevice->SetStreamSource( 0, NULL , 0, 0 );	
 }

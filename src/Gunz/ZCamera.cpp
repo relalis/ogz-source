@@ -328,7 +328,7 @@ bool ZCamera::CheckCollisionWall(float &fRealDist, rvector& pos, rvector& dir)
 				if (fD < fPH)
 				{
 					rvector vv1 = v1 - v2, vv2 = v2 - v3;
-					D3DXVECTOR4 rV4;
+					v4 rV4;
 					vv1 = Transform(vv1, matView);
 					v2 = Transform(vv2, matView);
 

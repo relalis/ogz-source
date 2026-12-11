@@ -3,6 +3,7 @@
 #include "RTypes.h"
 #include <map>
 #include <list>
+#include <vector>
 #include <string>
 #include "RealSpace2.h"
 #include "MemPool.h"
@@ -15,7 +16,9 @@ struct RCHARINFO : public CMemPoolSm<RCHARINFO> {
 	int nFontTextureIndex;
 };
 
-using RCHARINFOMAP = std::map<WORD,RCHARINFO*>;
+struct RFontHandle;
+
+using RCHARINFOMAP = std::map<u32,RCHARINFO*>;
 
 struct RFONTTEXTURECELLINFO;
 
@@ -30,13 +33,10 @@ struct RFONTTEXTURECELLINFO {
 
 class RFontTexture
 {
-	HDC		m_hDC;
-	u32	*m_pBitmapBits;
-	HBITMAP m_hbmBitmap;
-	HBITMAP m_hPrevBitmap;
+	std::vector<u32> m_pBitmapBits;	// one RFONT_CELL_SIZE^2 ARGB cell
 
 
-	LPDIRECT3DTEXTURE9		m_pTexture;
+	RGTexture*		m_pTexture;
 	int m_nWidth;
 	int	m_nHeight;
 	int m_nX,m_nY;
@@ -55,13 +55,11 @@ public:
 	bool Create();
 	void Destroy();
 
-	LPDIRECT3DTEXTURE9 GetTexture() { return m_pTexture; }
+	RGTexture* GetTexture() { return m_pTexture; }
 
-	int GetCharWidth(HFONT hFont, const char* szChar);
-	int GetCharWidth(HFONT hFont, const wchar_t* szChar);
-	bool MakeFontBitmap(HFONT hFont, RCHARINFO *pInfo, const char* szText,
-		int nOutlineStyle, u32 nColorArg1, u32 nColorArg2);
-	bool MakeFontBitmap(HFONT hFont, RCHARINFO *pInfo, const wchar_t* szText,
+	// Glyphs are identified by Unicode code point.
+	int GetCharWidth(RFontHandle* hFont, u32 CodePoint);
+	bool MakeFontBitmap(RFontHandle* hFont, RCHARINFO *pInfo, u32 CodePoint,
 		int nOutlineStyle, u32 nColorArg1, u32 nColorArg2);
 	bool IsNeedUpdate(int nIndex, int nID);
 	
@@ -78,7 +76,7 @@ class RFont {
 	template <typename CharT>
 	int GetTextWidthImpl(const CharT* szText, int nSize = -1);
 
-	HFONT	m_hFont;
+	RFontHandle*	m_hFont = nullptr;
 	int		m_nHeight;
 	int		m_nOutlineStyle;
 	bool	m_bAntiAlias;

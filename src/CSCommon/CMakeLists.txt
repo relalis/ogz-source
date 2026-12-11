@@ -10,7 +10,6 @@ target_include_directories(CSCommon PUBLIC
 	Include
 	../SafeUDP/Include
 	../RealSpace2/Include
-	../sdk/dx9/Include
 	../sdk
 	../MCountryFilter/Include
 	../sdk/rapidxml/include

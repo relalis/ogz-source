@@ -15,15 +15,14 @@
 #include "RDummyList.h"
 #include "rapidxml.hpp"
 #include "LightmapGenerator.h"
-#ifdef _WIN32
+#ifdef RS_CLIENT
 #include "RMeshMgr.h"
-#include "VulkanMaterial.h"
 #include "RBspObjectDraw.h"
 #include "RVisualMesh.h"
 
-#define BSP_FVF	(D3DFVF_XYZ | D3DFVF_TEX2)
-#define BSP_NORMAL_FVF (D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX2)
-#define LIGHT_BSP_FVF (D3DFVF_XYZ | D3DFVF_TEX2 | D3DFVF_DIFFUSE)
+#define BSP_FVF	(RGFVF_XYZ | RGFVF_TEX2)
+#define BSP_NORMAL_FVF (RGFVF_XYZ | RGFVF_NORMAL | RGFVF_TEX2)
+#define LIGHT_BSP_FVF (RGFVF_XYZ | RGFVF_TEX2 | RGFVF_DIFFUSE)
 #endif
 
 class MZFile;
@@ -87,7 +86,7 @@ struct RCONVEXPOLYGONINFO {
 struct ROBJECTINFO {
 	std::string name;
 	int nMeshID{};
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	std::unique_ptr<RVisualMesh> pVisualMesh;
 #endif
 	RLIGHT* pLight{};
@@ -148,11 +147,10 @@ struct RSBspNode
 };
 
 struct RBSPMATERIAL : public RMATERIAL {
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	union
 	{
 		RBaseTexture *texture = nullptr;
-		VulkanMaterial VkMaterial;
 	};
 #endif
 
@@ -230,12 +228,12 @@ public:
 
 	bool IsVisible(const rboundingbox &bb) const;
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	bool Draw();
 	void DrawObjects();
 
 	bool DrawLight(RSBspNode *pNode, int nMaterial);
-	void DrawLight(D3DLIGHT9 *pLight);
+	void DrawLight(RGLight *pLight);
 #endif
 
 	bool GenerateLightmap(const char *filename, int nMaxLightmapSize, int nMinLightmapSize, int nSuperSample,
@@ -280,7 +278,7 @@ public:
 	int	GetBspPolygonCount() const { return BspInfo.size(); }
 	int GetBspNodeCount() const { return BspRoot.size(); }
 	int GetConvexPolygonCount() const { return ConvexPolygons.size(); }
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	int GetLightmapCount() const { return LightmapTextures.size(); }
 #endif
 
@@ -300,7 +298,7 @@ public:
 
 	bool GetShadowPosition(const rvector& pos_, const rvector& dir_, rvector* outNormal_, rvector* outPos_);
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	auto* GetMeshManager() { return &m_MeshList; }
 #endif
 
@@ -338,28 +336,26 @@ public:
 
 	void SetMapObjectOcclusion(bool b) { m_bNotOcclusion = b; }
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	u32 GetFVF() const { return RenderWithNormal ? BSP_NORMAL_FVF : BSP_FVF; }
 #endif
 	size_t GetStride() const { return RenderWithNormal ? sizeof(BSPNORMALVERTEX) : sizeof(BSPVERTEX); }
 
-	void UpdateUBO();
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	RBspObjectDraw DrawObj;
 #endif
 
 private:
-#ifdef _WIN32
-	friend class RBspObjectDrawVulkan;
-	friend class RBspObjectDrawD3D9;
+#ifdef RS_CLIENT
+	friend class RBspObjectDrawGfx;
 #endif
 	friend struct LightmapGenerator;
 
 	bool LoadRS2Map(rapidxml::xml_node<>&);
 	bool LoadRS3Map(rapidxml::xml_node<>&, const std::string& directory);
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	void Draw(RSBspNode *Node, int Material);
 	void DrawNoTNL(RSBspNode *Node, int Material);
 #endif
@@ -422,8 +418,8 @@ private:
 
 	static constexpr u32 DefaultPassFlag = RM_FLAG_ADDITIVE | RM_FLAG_USEOPACITY | RM_FLAG_HIDE;
 
-#ifdef _WIN32
-	D3DPtr<IDirect3DVertexBuffer9> DynLightVertexBuffer;
+#ifdef RS_CLIENT
+	RGPtr<RGVertexBuffer> DynLightVertexBuffer;
 #endif
 
 	static RBaseTexture *m_pShadeMap;
@@ -440,10 +436,10 @@ private:
 	std::vector<RSBspNode> OcRoot;
 	std::vector<RPOLYGONINFO> OcInfo;
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	// Vertex and index buffer objects
-	D3DPtr<IDirect3DVertexBuffer9> VertexBuffer;
-	D3DPtr<IDirect3DIndexBuffer9> IndexBuffer;
+	RGPtr<RGVertexBuffer> VertexBuffer;
+	RGPtr<RGIndexBuffer> IndexBuffer;
 #endif
 
 	// Stores material data, i.e. the stuff drawn onto geometry.
@@ -456,7 +452,7 @@ private:
 
 	ROcclusionList m_OcclusionList;
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	std::vector<RBaseTexturePtr> LightmapTextures;
 #endif
 
@@ -473,7 +469,7 @@ private:
 	RLightList	StaticObjectLightList;
 	RLightList	StaticSunLightList;
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	RMeshMgr			m_MeshList;
 #endif
 	RAnimationMgr		m_AniList;
@@ -514,7 +510,7 @@ private:
 
 	bool IsRS3Map{};
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	std::unique_ptr<BulletCollision> Collision;
 #endif
 };

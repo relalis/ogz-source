@@ -3,7 +3,13 @@
 #include "GlobalTypes.h"
 #pragma warning(push)
 #pragma warning(disable: 4305)
+#ifdef RS_CLIENT
+// UNIX/macOS: headers must match the system Bullet libraries that get linked
+// (the bundled sdk/bullet is Windows-only .lib files with 2.x headers).
+#include <btBulletCollisionCommon.h>
+#else
 #include "../sdk/bullet/include/btBulletCollisionCommon.h"
+#endif
 #pragma warning(pop)
 #include "optional.h"
 #include "RNameSpace.h"

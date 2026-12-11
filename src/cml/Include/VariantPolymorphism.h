@@ -8,5 +8,5 @@ auto func(Ts&&... args) { visit(overload([&](monostate) {}, [&](auto& x) { x.fun
 template <typename T, typename... Ts> \
 auto func##Static(Ts&&... args) { var.get_ref<T>().func(std::forward<Ts>(args)...); }
 
-struct D3D9Tag {};
+struct GfxTag {};
 struct VulkanTag {};

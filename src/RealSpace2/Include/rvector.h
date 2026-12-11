@@ -40,8 +40,8 @@ struct v2
 	}
 };
 
-typedef struct _D3DVECTOR D3DVECTOR;
-typedef struct D3DXVECTOR3 D3DXVECTOR3;
+struct RGVector;
+typedef struct v3 v3;
 
 struct v3_pod
 {
@@ -94,8 +94,7 @@ struct v3
 	v3(const float(&arr)[3]) : x{ arr[0] }, y{ arr[1] }, z{ arr[2] } {}
 	v3(const v3_pod& v) : x{v.x}, y{v.y}, z{v.z} {}
 
-	v3(const D3DVECTOR& vec);
-	v3(const D3DXVECTOR3& vec);
+	v3(const RGVector& vec);
 
 	float x, y, z;
 
@@ -108,8 +107,7 @@ struct v3
 	float& operator[](size_t i) { assert(i < 3); return static_cast<float*>(*this)[i]; }
 	const float& operator[](size_t i) const { assert(i < 3); return static_cast<const float*>(*this)[i]; }
 
-	operator D3DVECTOR () const;
-	operator D3DXVECTOR3 () const;
+	operator RGVector () const;
 
 	v3 operator +() const { return *this; }
 	v3 operator -() const { return{ -x, -y, -z }; }

@@ -7,14 +7,14 @@
 #include "RealSpace2.h"
 #include "MProfiler.h"
 #include "RShaderMgr.h"
-#include "d3d9types.h"
+#include "RGfx.h"
 #include "RVisualMesh.h"
 
 #define NUM_SPHERE_BET_BONE		3
 #define NUM_MAX_COAT_VERTEX		3000
 
 RVertex gVertices[NUM_MAX_COAT_VERTEX];
-LPDIRECT3DVERTEXBUFFER9 gpClothVertexBuffer;
+RGVertexBuffer* gpClothVertexBuffer;
 int gRef = 0;
 #define COLLISION_DISTANCE 1800
 #define VALET_DISTANCE			2200
@@ -562,7 +562,7 @@ void RCharCloth::render()
 {     
 	int i;
 
-	LPDIRECT3DDEVICE9 dev =	RGetDevice();
+	RGDevice* dev =	RGetDevice();
 
 	UpdateNormal();
 
@@ -587,7 +587,7 @@ void RCharCloth::render()
 	if( bHarewareBuffer && gpClothVertexBuffer)
 	{
 		void *Buffer;
-		if( FAILED( gpClothVertexBuffer->Lock( 0, sizeof(RVertex) * mpMeshNode->m_face_num * 3, (VOID**)&Buffer, D3DLOCK_DISCARD )))
+		if( FAILED( gpClothVertexBuffer->Lock( 0, sizeof(RVertex) * mpMeshNode->m_face_num * 3, (VOID**)&Buffer, RGLOCK_DISCARD )))
 		{
 			bHarewareBuffer = false;
 			REL( gpClothVertexBuffer );
@@ -606,9 +606,9 @@ e2SoftRender:
 		mpMesh->m_pVisualMesh->UpdateLight();
 
 	rmatrix rtemp;
-	dev->GetTransform(D3DTS_WORLD, static_cast<D3DMATRIX*>(rtemp));
+	dev->GetTransform(RGTS_WORLD, static_cast<RGMatrix*>(rtemp));
 	auto NewWorld = mLocalMat * mWorldMat;
-	dev->SetTransform(D3DTS_WORLD, static_cast<D3DMATRIX*>(NewWorld));
+	dev->SetTransform(RGTS_WORLD, static_cast<RGMatrix*>(NewWorld));
 
 	mpMesh->SetCharacterMtrl_ON( pMtrl,mpMeshNode,1 ,mpMeshNode->GetTColor());
 
@@ -620,11 +620,11 @@ e2SoftRender:
 
 	if( bHarewareBuffer )
 	{			
-		dev->DrawPrimitive( D3DPT_TRIANGLELIST, 0, mpMeshNode->m_face_num );
+		dev->DrawPrimitive( RGPT_TRIANGLELIST, 0, mpMeshNode->m_face_num );
 	}
 	else
 	{
-		dev->DrawPrimitiveUP( D3DPT_TRIANGLELIST, mpMeshNode->m_face_num, gVertices, sizeof(RVertex));
+		dev->DrawPrimitiveUP( RGPT_TRIANGLELIST, mpMeshNode->m_face_num, gVertices, sizeof(RVertex));
 	}
 
 #ifdef USE_TOON_RENDER
@@ -634,9 +634,9 @@ e2SoftRender:
 		mpMeshNode->ToonRenderSilhouetteSettingOn();
 
 		if( bHarewareBuffer )
-			dev->DrawPrimitive( D3DPT_TRIANGLELIST, 0, mpMeshNode->m_face_num );
+			dev->DrawPrimitive( RGPT_TRIANGLELIST, 0, mpMeshNode->m_face_num );
 		else
-			dev->DrawPrimitiveUP( D3DPT_TRIANGLELIST, mpMeshNode->m_face_num, gVertices, sizeof(RVertex));
+			dev->DrawPrimitiveUP( RGPT_TRIANGLELIST, mpMeshNode->m_face_num, gVertices, sizeof(RVertex));
 
 		mpMeshNode->ToonRenderSilhouetteSettingOff();
 	}
@@ -646,7 +646,7 @@ e2SoftRender:
 #endif
 
 	mpMesh->SetCharacterMtrl_OFF( pMtrl, 1 );
-	dev->SetTransform(D3DTS_WORLD, static_cast<D3DMATRIX*>(rtemp));
+	dev->SetTransform(RGTS_WORLD, static_cast<RGMatrix*>(rtemp));
 
 	postrender();
 
@@ -701,13 +701,13 @@ void RCharCloth::UpdateNormal()
 
 void RCharCloth::prerender()
 {
-	LPDIRECT3DDEVICE9 dev =	RGetDevice(); // Get Device Pointer
+	RGDevice* dev =	RGetDevice(); // Get Device Pointer
 
 	dev->SetFVF( RVertexType );
-	dev->SetRenderState( D3DRS_LIGHTING, TRUE );
-	dev->SetRenderState( D3DRS_CULLMODE, D3DCULL_NONE );
-	dev->SetRenderState( D3DRS_SPECULARENABLE, FALSE );
-	dev->SetRenderState( D3DRS_FILLMODE, D3DFILL_SOLID);
+	dev->SetRenderState( RGRS_LIGHTING, TRUE );
+	dev->SetRenderState( RGRS_CULLMODE, RGCULL_NONE );
+	dev->SetRenderState( RGRS_SPECULARENABLE, FALSE );
+	dev->SetRenderState( RGRS_FILLMODE, RGFILL_SOLID);
 
 	if( bHarewareBuffer )
 		dev->SetStreamSource(0, gpClothVertexBuffer, 0,sizeof(RVertex) );
@@ -735,7 +735,7 @@ void RCharCloth::OnRestore()
 	if( gpClothVertexBuffer != 0 ) return;
 
 	if( FAILED( RGetDevice()->CreateVertexBuffer( sizeof(RVertex) * NUM_MAX_COAT_VERTEX
-		, D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY, RVertexType,  D3DPOOL_DEFAULT, &gpClothVertexBuffer ,NULL)))	
+		, RGUSAGE_DYNAMIC | RGUSAGE_WRITEONLY, RVertexType,  RGPOOL_DEFAULT, &gpClothVertexBuffer ,NULL)))	
 	{
 		bHarewareBuffer = false;
 		SAFE_RELEASE( gpClothVertexBuffer );

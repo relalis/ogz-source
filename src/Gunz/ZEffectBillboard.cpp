@@ -11,9 +11,9 @@ struct BillboardVertex {
 	FLOAT	tu, tv;
 };
 
-constexpr u32 BillboardFVF = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
+constexpr u32 BillboardFVF = RGFVF_XYZ | RGFVF_DIFFUSE | RGFVF_TEX1;
 
-static LPDIRECT3DVERTEXBUFFER9 g_pVB;
+static RGVertexBuffer* g_pVB;
 
 bool CreateCommonRectVertexBuffer()
 {
@@ -24,7 +24,7 @@ bool CreateCommonRectVertexBuffer()
 		{ 1, -1, 0, 0xFFFFFFFF, 0, 0},
 	};
 
-	if (FAILED(RGetDevice()->CreateVertexBuffer(sizeof(Billboard), 0, BillboardFVF, D3DPOOL_MANAGED, &g_pVB, NULL)))
+	if (FAILED(RGetDevice()->CreateVertexBuffer(sizeof(Billboard), 0, BillboardFVF, RGPOOL_MANAGED, &g_pVB, NULL)))
 		return false;
 
 	BYTE* pVertices;
@@ -41,7 +41,7 @@ void RealeaseCommonRectVertexBuffer()
 	SAFE_RELEASE(g_pVB);
 }
 
-static LPDIRECT3DVERTEXBUFFER9 GetCommonRectVertexBuffer()
+static RGVertexBuffer* GetCommonRectVertexBuffer()
 {
 	return g_pVB;
 }
@@ -93,14 +93,14 @@ bool ZEffectBillboardSource::Draw(rvector &Pos, rvector &Dir, rvector &Up, rvect
 
 	matWorld = matScaling * mat;
 	matWorld *= matTranslation;
-	RSetTransform(D3DTS_WORLD, matWorld);
+	RSetTransform(RGTS_WORLD, matWorld);
 
-	RGetDevice()->SetRenderState(D3DRS_TEXTUREFACTOR, (DWORD)((BYTE)(0xFF*fOpacity))<<24);
+	RGetDevice()->SetRenderState(RGRS_TEXTUREFACTOR, (DWORD)((BYTE)(0xFF*fOpacity))<<24);
 
 	RGetDevice()->SetStreamSource(0, GetCommonRectVertexBuffer(), 0, sizeof(BillboardVertex));
 	RGetDevice()->SetFVF(BillboardFVF);
 	RGetDevice()->SetTexture(0, m_pTex->GetTexture());
-	RGetDevice()->DrawPrimitive(D3DPT_TRIANGLEFAN, 0, 2);
+	RGetDevice()->DrawPrimitive(RGPT_TRIANGLEFAN, 0, 2);
 	RGetDevice()->SetStreamSource( 0, NULL, 0, 0 );
 
 	return true;
@@ -151,7 +151,7 @@ void ZEffectBillboardDrawer::Create(void)
 	m_bCreate = true;
 }
 
-bool ZEffectBillboardDrawer::Draw(LPDIRECT3DTEXTURE9 pEffectBillboardTexture, rvector &Pos,
+bool ZEffectBillboardDrawer::Draw(RGTexture* pEffectBillboardTexture, rvector &Pos,
 	rvector &Dir, rvector &Up, rvector &Scale, float fOpacity)
 {
 	if(isInViewFrustum( Pos, RGetViewFrustum())==false) {
@@ -176,14 +176,14 @@ bool ZEffectBillboardDrawer::Draw(LPDIRECT3DTEXTURE9 pEffectBillboardTexture, rv
 
 	matWorld = matScaling * mat;
 	matWorld *= matTranslation;
-	RSetTransform(D3DTS_WORLD, matWorld);
+	RSetTransform(RGTS_WORLD, matWorld);
 
-	RGetDevice()->SetRenderState(D3DRS_TEXTUREFACTOR, 0xFFFFFFFF);
+	RGetDevice()->SetRenderState(RGRS_TEXTUREFACTOR, 0xFFFFFFFF);
 
 	RGetDevice()->SetStreamSource(0, GetCommonRectVertexBuffer(), 0, sizeof(BillboardVertex));
 	RGetDevice()->SetFVF(BillboardFVF);
 	RGetDevice()->SetTexture(0, pEffectBillboardTexture);
-	RGetDevice()->DrawPrimitive(D3DPT_TRIANGLEFAN, 0, 2);
+	RGetDevice()->DrawPrimitive(RGPT_TRIANGLEFAN, 0, 2);
 	RGetDevice()->SetStreamSource( 0, NULL, 0, 0 );
 
 	return true;
@@ -191,7 +191,7 @@ bool ZEffectBillboardDrawer::Draw(LPDIRECT3DTEXTURE9 pEffectBillboardTexture, rv
 
 ZEffectBillboardDrawer	ZEffectBillboard2::m_EffectBillboardDrawer;
 
-ZEffectBillboard2::ZEffectBillboard2(LPDIRECT3DTEXTURE9 pEffectBillboardTexture)
+ZEffectBillboard2::ZEffectBillboard2(RGTexture* pEffectBillboardTexture)
 {
 	m_Pos.x = m_Pos.y = m_Pos.z = 0;
 	m_Scale.x = m_Scale.y = m_Scale.z = 1;

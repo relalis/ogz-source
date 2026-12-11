@@ -169,18 +169,18 @@ RNavigationNode* RNavigationMesh::FindClosestNode(const rvector& point) const
 
 }
 
-#ifdef _WIN32
-void DrawNavFace(LPDIRECT3DDEVICE9 pd3dDevice, rvector* vertices, int v1, int v2, int v3)
+#ifdef RS_CLIENT
+void DrawNavFace(RGDevice* pd3dDevice, rvector* vertices, int v1, int v2, int v3)
 {
 	rvector v[3];
 	v[0] = vertices[v1];
 	v[1] = vertices[v2];
 	v[2] = vertices[v3];
 
-	pd3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 1, v, sizeof(rvector));
+	pd3dDevice->DrawPrimitiveUP(RGPT_TRIANGLELIST, 1, v, sizeof(rvector));
 }
 
-void DrawNavFaceWireFrame(LPDIRECT3DDEVICE9 pd3dDevice, rvector* vertices, int v1, int v2, int v3)
+void DrawNavFaceWireFrame(RGDevice* pd3dDevice, rvector* vertices, int v1, int v2, int v3)
 {
 	rvector v[4];
 	v[0] = vertices[v1];
@@ -188,7 +188,7 @@ void DrawNavFaceWireFrame(LPDIRECT3DDEVICE9 pd3dDevice, rvector* vertices, int v
 	v[2] = vertices[v3];
 	v[3] = vertices[v1];
 
-	pd3dDevice->DrawPrimitiveUP(D3DPT_LINESTRIP,3,&v,sizeof(rvector));
+	pd3dDevice->DrawPrimitiveUP(RGPT_LINESTRIP,3,&v,sizeof(rvector));
 }
 
 #include "RealSpace2.h"
@@ -196,34 +196,34 @@ using namespace RealSpace2;
 
 void RNavigationMesh::Render()
 {
-	LPDIRECT3DDEVICE9 pd3dDevice=RGetDevice();
+	RGDevice* pd3dDevice=RGetDevice();
 
-	RSetTransform(D3DTS_WORLD, GetIdentityMatrix());
+	RSetTransform(RGTS_WORLD, GetIdentityMatrix());
 
-	pd3dDevice->SetFVF( D3DFVF_XYZ );
-	pd3dDevice->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW );
-	pd3dDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, false);
+	pd3dDevice->SetFVF( RGFVF_XYZ );
+	pd3dDevice->SetRenderState(RGRS_CULLMODE, RGCULL_CW );
+	pd3dDevice->SetRenderState(RGRS_ALPHABLENDENABLE, false);
 
-	pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR , 0x40FF9100);
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TFACTOR);
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_SELECTARG1 );
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_SELECTARG1 );
-	pd3dDevice->SetTextureStageState( 1, D3DTSS_COLOROP,   D3DTOP_DISABLE );
-	pd3dDevice->SetTextureStageState( 1, D3DTSS_ALPHAOP,   D3DTOP_DISABLE );
+	pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR , 0x40FF9100);
+	pd3dDevice->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_TFACTOR);
+	pd3dDevice->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_SELECTARG1 );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_ALPHAARG1, RGTA_TFACTOR);
+	pd3dDevice->SetTextureStageState( 0, RGTSS_ALPHAOP,   RGTOP_SELECTARG1 );
+	pd3dDevice->SetTextureStageState( 1, RGTSS_COLOROP,   RGTOP_DISABLE );
+	pd3dDevice->SetTextureStageState( 1, RGTSS_ALPHAOP,   RGTOP_DISABLE );
 
 	RSetWBuffer(true);
-	pd3dDevice->SetRenderState(D3DRS_ZWRITEENABLE, true);
-	pd3dDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, false);
+	pd3dDevice->SetRenderState(RGRS_ZWRITEENABLE, true);
+	pd3dDevice->SetRenderState(RGRS_ALPHABLENDENABLE, false);
 
-	pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR , 0x40ffffff);
+	pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR , 0x40ffffff);
 
 	for (RNodeArray::iterator itor = m_NodeArray.begin(); itor != m_NodeArray.end(); ++itor)
 	{
 		RNavigationNode* pNode = *itor;
 
-		if (pNode->bSelected) pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR , 0x40FFFFFF);
-		else pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR , 0x40FF9100);
+		if (pNode->bSelected) pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR , 0x40FFFFFF);
+		else pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR , 0x40FF9100);
 
 		rvector _vertices[3];
 		_vertices[0] = pNode->Vertex(0);
@@ -235,29 +235,29 @@ void RNavigationMesh::Render()
 	}
 
 
-	pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR , 0x40ff00ff);
+	pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR , 0x40ff00ff);
 
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_TEXTURE);
+	pd3dDevice->SetTextureStageState( 0, RGTSS_COLORARG2, RGTA_DIFFUSE);
+	pd3dDevice->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_MODULATE );
 
 }
 
 
 void RNavigationMesh::RenderLinks()
 {
-	RSetTransform(D3DTS_WORLD, GetIdentityMatrix());
+	RSetTransform(RGTS_WORLD, GetIdentityMatrix());
 
-	LPDIRECT3DDEVICE9 pd3dDevice=RGetDevice();
-	pd3dDevice->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
-	pd3dDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
-	pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR , 0xFF0033FF);
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TFACTOR);
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_SELECTARG1 );
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_SELECTARG1 );
-	pd3dDevice->SetTextureStageState( 1, D3DTSS_COLOROP,   D3DTOP_DISABLE );
-	pd3dDevice->SetTextureStageState( 1, D3DTSS_ALPHAOP,   D3DTOP_DISABLE );
+	RGDevice* pd3dDevice=RGetDevice();
+	pd3dDevice->SetRenderState(RGRS_ZWRITEENABLE, FALSE);
+	pd3dDevice->SetRenderState(RGRS_ALPHABLENDENABLE, FALSE);
+	pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR , 0xFF0033FF);
+	pd3dDevice->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_TFACTOR);
+	pd3dDevice->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_SELECTARG1 );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_ALPHAARG1, RGTA_TFACTOR);
+	pd3dDevice->SetTextureStageState( 0, RGTSS_ALPHAOP,   RGTOP_SELECTARG1 );
+	pd3dDevice->SetTextureStageState( 1, RGTSS_COLOROP,   RGTOP_DISABLE );
+	pd3dDevice->SetTextureStageState( 1, RGTSS_ALPHAOP,   RGTOP_DISABLE );
 
 	DWORD color = 0xFFFF0000;
 

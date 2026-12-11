@@ -5,7 +5,7 @@
 
 using namespace RealSpace2;
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 RIndexBuffer::RIndexBuffer()
 {
 	m_size = 0;
@@ -14,8 +14,8 @@ RIndexBuffer::RIndexBuffer()
 
 	m_pIndex = NULL;
 
-	m_dwUsage	 = D3DUSAGE_WRITEONLY;
-	m_dwPool	 = D3DPOOL_MANAGED;
+	m_dwUsage	 = RGUSAGE_WRITEONLY;
+	m_dwPool	 = RGPOOL_MANAGED;
 	m_dwLockFlag = 0;
 
 	m_bUseSWVertex = false;
@@ -63,7 +63,7 @@ void RIndexBuffer::Update(int size,u16* pData)
 		memcpy(m_pIndex,pData,sizeof(u16)*m_size);
 }
 
-bool RIndexBuffer::Create(int size,u16* pData,u32 flag,u32 Usage,D3DPOOL Pool)
+bool RIndexBuffer::Create(int size,u16* pData,u32 flag,u32 Usage,RGPOOL Pool)
 {
 	m_size = size;
 
@@ -71,7 +71,7 @@ bool RIndexBuffer::Create(int size,u16* pData,u32 flag,u32 Usage,D3DPOOL Pool)
 	if(flag & USE_VERTEX_SW) m_bUseSWVertex = true;
 
 	if(m_bUseHWVertex) {
-		if (FAILED(RGetDevice()->CreateIndexBuffer(sizeof(u16)*size, Usage, D3DFMT_INDEX16,
+		if (FAILED(RGetDevice()->CreateIndexBuffer(sizeof(u16)*size, Usage, RGFMT_INDEX16,
 			Pool, &m_ib, 0))) {
 			mlog("RIndexBuffer::Create Error : use soft index buffer\n");
 		}
@@ -111,11 +111,11 @@ void RVertexBuffer::Init() {
 	m_nRealBufferSize = 0;
 	m_v = NULL;
 	m_dwFVF = 0;
-	m_dwUsage = D3DUSAGE_WRITEONLY;
-	m_dwPool = D3DPOOL_MANAGED;
+	m_dwUsage = RGUSAGE_WRITEONLY;
+	m_dwPool = RGPOOL_MANAGED;
 	m_dwLockFlag = 0;
 
-	m_PrimitiveType = D3DPT_TRIANGLELIST;
+	m_PrimitiveType = RGPT_TRIANGLELIST;
 
 	m_nRenderCnt = 0;
 	m_pVert = NULL;
@@ -132,7 +132,7 @@ void RVertexBuffer::Clear() {
 }
 
 bool RVertexBuffer::Create(char* pVertex, u32 fvf, int VertexSize, int VertexCnt,
-	u32 flag, u32 Usage, D3DPOOL Pool)
+	u32 flag, u32 Usage, RGPOOL Pool)
 {
 	Clear();
 
@@ -289,7 +289,7 @@ void RVertexBuffer::Render() {
 
 	if(!m_is_init) 	return;
 
-	LPDIRECT3DDEVICE9 dev = RGetDevice();
+	RGDevice* dev = RGetDevice();
 	
 	if(dev==NULL) return;
 
@@ -307,7 +307,7 @@ void RVertexBuffer::RenderSoft()
 {
 	if(!m_is_init) 	return;
 
-	LPDIRECT3DDEVICE9 dev = RGetDevice();
+	RGDevice* dev = RGetDevice();
 
 	if(dev==NULL) return;
 
@@ -363,17 +363,17 @@ void RVertexBuffer::RenderIndexSoft(RIndexBuffer* ib)
 {
 	if(!m_is_init) 	return;
 
-	LPDIRECT3DDEVICE9 dev = RGetDevice();
+	RGDevice* dev = RGetDevice();
 
 	if(dev==NULL) return;
 
 	dev->SetFVF( m_dwFVF );
 
-	dev->DrawIndexedPrimitiveUP(D3DPT_TRIANGLELIST,0,
+	dev->DrawIndexedPrimitiveUP(RGPT_TRIANGLELIST,0,
 		m_nVertexCnt,
 		ib->GetFaceCnt(),
 		ib->m_pIndex,
-		D3DFMT_INDEX16,
+		RGFMT_INDEX16,
 		(LPVOID) m_pVert,m_nVertexSize);
 }
 
@@ -382,7 +382,7 @@ void RVertexBuffer::Render(RIndexBuffer* ib )
 	if(!m_is_init) 	return;
 	if(!ib)			return;
 
-	LPDIRECT3DDEVICE9 dev = RGetDevice();
+	RGDevice* dev = RGetDevice();
 
 	if(dev==NULL) return;
 
@@ -393,14 +393,14 @@ void RVertexBuffer::Render(RIndexBuffer* ib )
 
 void RVertexBuffer::SetVertexBuffer()
 {
-	LPDIRECT3DDEVICE9 dev = RGetDevice();
+	RGDevice* dev = RGetDevice();
 	dev->SetFVF( m_dwFVF );
 	dev->SetStreamSource( 0, m_vb, 0, m_nVertexSize );
 }
 
 void RVertexBuffer::SetVSVertexBuffer()
 {
-	LPDIRECT3DDEVICE9 dev = RGetDevice();
+	RGDevice* dev = RGetDevice();
 	dev->SetStreamSource( 0, m_vb, 0, m_nVertexSize );
 }
 
@@ -409,7 +409,7 @@ void RVertexBuffer::RenderIndexBuffer(RIndexBuffer* ib)
 	if(!ib)			return;
 	if(!ib->m_size) return;
 
-	LPDIRECT3DDEVICE9 dev = RGetDevice();
+	RGDevice* dev = RGetDevice();
 
 	dev->SetIndices(ib->m_ib);
 	dev->DrawIndexedPrimitive(m_PrimitiveType,0, 0,m_nVertexCnt,0,ib->GetFaceCnt() );
@@ -434,7 +434,7 @@ void GetPath(const char* str, char* path, size_t path_len)
 	}
 }
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 static RLVertex t_grid_vert[1000];
 
 void _GetModelTry(RLVertex* pVert,int size,u32 color,int* face_num)
@@ -485,29 +485,29 @@ void _GetModelTry(RLVertex* pVert,int size,u32 color,int* face_num)
 	*face_num = 4;
 }
 
-void _draw_try(LPDIRECT3DDEVICE9 dev,rmatrix& mat,float size,u32 color)
+void _draw_try(RGDevice* dev,rmatrix& mat,float size,u32 color)
 {
 	int face_num = 0;
 
 	_GetModelTry(t_grid_vert, int(size), color, &face_num);
 
-	dev->SetTransform(D3DTS_WORLD, static_cast<const D3DMATRIX*>(mat));
+	dev->SetTransform(RGTS_WORLD, static_cast<const RGMatrix*>(mat));
 	dev->SetTexture(0, NULL);
 	dev->SetFVF( RLVertexType );
 
-	dev->DrawPrimitiveUP(D3DPT_TRIANGLELIST, face_num, (LPVOID) t_grid_vert, sizeof(RLVertex));
+	dev->DrawPrimitiveUP(RGPT_TRIANGLELIST, face_num, (LPVOID) t_grid_vert, sizeof(RLVertex));
 }
 
-void _draw_matrix(LPDIRECT3DDEVICE9 dev,rmatrix& mat,float size)
+void _draw_matrix(RGDevice* dev,rmatrix& mat,float size)
 {
-	dev->SetRenderState( D3DRS_LIGHTING, FALSE );
+	dev->SetRenderState( RGRS_LIGHTING, FALSE );
 	
 	rvector pos   = rvector(0,0,0);
 	rvector right = rvector(1,0,0)*size;
 	rvector up	  = rvector(0,1,0)*size;
 	rvector dir   = rvector(0,0,1)*size;
 
-	dev->SetTransform(D3DTS_WORLD, static_cast<const D3DMATRIX*>(mat));
+	dev->SetTransform(RGTS_WORLD, static_cast<const RGMatrix*>(mat));
 	dev->SetTexture(0, NULL);
 	dev->SetFVF( RLVertexType );
 
@@ -563,7 +563,7 @@ void _draw_matrix(LPDIRECT3DDEVICE9 dev,rmatrix& mat,float size)
 
 	////////////////////////////////////
 
-	dev->DrawPrimitiveUP(D3DPT_LINELIST, 3, (LPVOID) t_grid_vert, sizeof(RLVertex));
+	dev->DrawPrimitiveUP(RGPT_LINELIST, 3, (LPVOID) t_grid_vert, sizeof(RLVertex));
 
 	rmatrix _mat = mat;
 	rmatrix _tposmat;
@@ -588,7 +588,7 @@ void _draw_matrix(LPDIRECT3DDEVICE9 dev,rmatrix& mat,float size)
 	_mat = _trotmat*_tposmat*_mat;
 	_draw_try(dev,_mat,size/10,0xff0000ff);
 
-	dev->SetRenderState( D3DRS_LIGHTING, TRUE );
+	dev->SetRenderState( RGRS_LIGHTING, TRUE );
 }
 
 
@@ -606,9 +606,9 @@ void RQuat2Mat(rmatrix& mat, const RQuatKey& q)
 {
 	mat = QuaternionToMatrix(q);
 }
-#ifdef _WIN32
+#ifdef RS_CLIENT
 
-void draw_line(LPDIRECT3DDEVICE9 dev,rvector* vec,int size,u32 color)
+void draw_line(RGDevice* dev,rvector* vec,int size,u32 color)
 {
 	static RLVertex t_vert[50];
 
@@ -622,14 +622,14 @@ void draw_line(LPDIRECT3DDEVICE9 dev,rvector* vec,int size,u32 color)
 	dev->SetTexture(0, NULL);
 	dev->SetFVF( RLVertexType );
 
-	dev->DrawPrimitiveUP(D3DPT_LINELIST, size, (LPVOID) t_vert, sizeof(RLVertex));
+	dev->DrawPrimitiveUP(RGPT_LINELIST, size, (LPVOID) t_vert, sizeof(RLVertex));
 }
 
 struct	_Vertex { 
 	float x,y,z;
 	u32 color;
 };
-#define _VertexType			(D3DFVF_XYZ | D3DFVF_DIFFUSE)
+#define _VertexType			(RGFVF_XYZ | RGFVF_DIFFUSE)
 
 void draw_query_fill_box(rmatrix* wmat , rvector& max,rvector& min,u32 color)
 {
@@ -659,26 +659,26 @@ void draw_query_fill_box(rmatrix* wmat , rvector& max,rvector& min,u32 color)
 		0,3,7
 	};
 
-	RGetDevice()->SetRenderState( D3DRS_LIGHTING, FALSE );
+	RGetDevice()->SetRenderState( RGRS_LIGHTING, FALSE );
 
-	RGetDevice()->SetTransform(D3DTS_WORLD, static_cast<const D3DMATRIX*>(*wmat));
-	RGetDevice()->SetRenderState( D3DRS_SHADEMODE, D3DSHADE_FLAT );
-	RGetDevice()->SetRenderState( D3DRS_ALPHABLENDENABLE, FALSE );
-	RGetDevice()->SetRenderState( D3DRS_ZWRITEENABLE , FALSE );
+	RGetDevice()->SetTransform(RGTS_WORLD, static_cast<const RGMatrix*>(*wmat));
+	RGetDevice()->SetRenderState( RGRS_SHADEMODE, RGSHADE_FLAT );
+	RGetDevice()->SetRenderState( RGRS_ALPHABLENDENABLE, FALSE );
+	RGetDevice()->SetRenderState( RGRS_ZWRITEENABLE , FALSE );
 
 	RGetDevice()->SetTexture( 0,NULL );
 	RGetDevice()->SetFVF( _VertexType );
 
-	RGetDevice()->DrawIndexedPrimitiveUP(D3DPT_TRIANGLELIST,0,
-		8, 12, _index, D3DFMT_INDEX16, (LPVOID)_vert,sizeof(_Vertex));
+	RGetDevice()->DrawIndexedPrimitiveUP(RGPT_TRIANGLELIST,0,
+		8, 12, _index, RGFMT_INDEX16, (LPVOID)_vert,sizeof(_Vertex));
 
-	RGetDevice()->SetRenderState( D3DRS_SHADEMODE, D3DSHADE_GOURAUD );
-	RGetDevice()->SetRenderState( D3DRS_ZWRITEENABLE , TRUE );
+	RGetDevice()->SetRenderState( RGRS_SHADEMODE, RGSHADE_GOURAUD );
+	RGetDevice()->SetRenderState( RGRS_ZWRITEENABLE , TRUE );
 }
 
 void draw_box(rmatrix* wmat, const rvector& max, const rvector& min, u32 color)
 {
-	RGetDevice()->SetRenderState( D3DRS_LIGHTING, FALSE );
+	RGetDevice()->SetRenderState( RGRS_LIGHTING, FALSE );
 
 	rvector t_vec_d[24];
 	rvector t_vec[8];
@@ -709,15 +709,15 @@ void draw_box(rmatrix* wmat, const rvector& max, const rvector& min, u32 color)
 
 	rmatrix savemat;
 
-	RGetDevice()->GetTransform(D3DTS_WORLD, static_cast<D3DMATRIX*>(savemat));
+	RGetDevice()->GetTransform(RGTS_WORLD, static_cast<RGMatrix*>(savemat));
 
-	RGetDevice()->SetTransform(D3DTS_WORLD, static_cast<const D3DMATRIX*>(*wmat));
+	RGetDevice()->SetTransform(RGTS_WORLD, static_cast<const RGMatrix*>(*wmat));
 
 	draw_line(RGetDevice(),t_vec_d,24,color);
 
-	RGetDevice()->SetTransform(D3DTS_WORLD, static_cast<const D3DMATRIX*>(savemat));
+	RGetDevice()->SetTransform(RGTS_WORLD, static_cast<const RGMatrix*>(savemat));
 
-	RGetDevice()->SetRenderState( D3DRS_LIGHTING, TRUE );
+	RGetDevice()->SetRenderState( RGRS_LIGHTING, TRUE );
 
 }
 

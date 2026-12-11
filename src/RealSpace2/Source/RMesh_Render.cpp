@@ -91,7 +91,7 @@ void RMesh::RenderSub(const rmatrix& world_mat, bool NoPartsChange)
 {
 	__BP(198, "RMesh::RenderSub");
 
-	LPDIRECT3DDEVICE9 dev = RGetDevice();
+	RGDevice* dev = RGetDevice();
 
 	m_vBBMax = { -9999.f, -9999.f, -9999.f };
 	m_vBBMin = { 9999.f, 9999.f, 9999.f };
@@ -113,13 +113,13 @@ void RMesh::RenderSub(const rmatrix& world_mat, bool NoPartsChange)
 	}
 
 	if(m_LitVertexModel)
-		dev->SetRenderState( D3DRS_LIGHTING, FALSE );
+		dev->SetRenderState( RGRS_LIGHTING, FALSE );
 	else 
-		dev->SetRenderState( D3DRS_LIGHTING, TRUE );
+		dev->SetRenderState( RGRS_LIGHTING, TRUE );
 
-	dev->SetRenderState( D3DRS_CULLMODE, D3DCULL_CCW );
-	dev->SetRenderState( D3DRS_ALPHABLENDENABLE, FALSE );
-	dev->SetRenderState( D3DRS_ZWRITEENABLE, TRUE );
+	dev->SetRenderState( RGRS_CULLMODE, RGCULL_CCW );
+	dev->SetRenderState( RGRS_ALPHABLENDENABLE, FALSE );
+	dev->SetRenderState( RGRS_ZWRITEENABLE, TRUE );
 
 	__EP(199);
 
@@ -275,7 +275,7 @@ void RMesh::RenderSub(const rmatrix& world_mat, bool NoPartsChange)
 			RenderNode(pATMNode, world_mat);
 
 	static rmatrix _init_mat = GetIdentityMatrix();
-	dev->SetTransform(D3DTS_WORLD, static_cast<const D3DMATRIX*>(_init_mat));
+	dev->SetTransform(RGTS_WORLD, static_cast<const RGMatrix*>(_init_mat));
 
 	__EP(500);
 
@@ -654,7 +654,7 @@ int RRenderNodeMgr::Add(rmatrix& m,int mode,RMeshNode* pMNode,int nMtrl)
 
 void RRenderNodeMgr::Render()
 {
-	LPDIRECT3DDEVICE9 dev = RGetDevice();
+	RGDevice* dev = RGetDevice();
 
 	for(int i=0;i<eRRenderNode_End;i++) {
 		m_RenderNodeList[i].Render();

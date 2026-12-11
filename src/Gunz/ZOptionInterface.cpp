@@ -17,8 +17,8 @@
 #define DEFAULT_GAMMA_SLIDER_MIN	50
 #define DEFAULT_GAMMA_SLIDER_MAX	800
 
-static	map< int, D3DDISPLAYMODE> gDisplayMode;
-auto find_ddm(const D3DDISPLAYMODE& ddm)
+static	map< int, RGDisplayMode> gDisplayMode;
+auto find_ddm(const RGDisplayMode& ddm)
 {
 	return std::find_if(gDisplayMode.begin(), gDisplayMode.end(),
 		[&](auto& val) { return val.second == ddm; });
@@ -26,7 +26,7 @@ auto find_ddm(const D3DDISPLAYMODE& ddm)
 
 #define DEFAULT_REFRESHRATE			0
 
-bool operator == ( D3DDISPLAYMODE lhs, D3DDISPLAYMODE rhs )
+bool operator == ( RGDisplayMode lhs, RGDisplayMode rhs )
 {
 	return( lhs.Width == rhs.Width && lhs.Height == rhs.Height && lhs.Format == rhs.Format );
 }
@@ -39,7 +39,7 @@ ZOptionInterface::ZOptionInterface(void)
 {
 	mbTimer = false;
 
-	mnOldBpp = D3DFMT_A8R8G8B8;
+	mnOldBpp = RGFMT_A8R8G8B8;
 	mTimerTime = 0;
 
 	mOldScreenWidth = 800;
@@ -186,11 +186,11 @@ void ZOptionInterface::InitInterfaceOption(void)
 			int dmIndex = 0;
 			char szBuf[256];
 
-			D3DDISPLAYMODE ddm;
+			RGDisplayMode ddm;
 
-			D3DFORMAT Formats[] = {
-				D3DFMT_X8R8G8B8,
-				//D3DFMT_R5G6B5
+			RGFORMAT Formats[] = {
+				RGFMT_X8R8G8B8,
+				//RGFMT_R5G6B5
 			};
 
 			for (auto& Format : Formats)
@@ -201,18 +201,18 @@ void ZOptionInterface::InitInterfaceOption(void)
 
 				for( int idm = 0 ; idm < nDM; ++idm )
 				{
-					if (REnumAdapterMode( D3DADAPTER_DEFAULT, Format, idm, &ddm))
+					if (REnumAdapterMode( RGADAPTER_DEFAULT, Format, idm, &ddm))
 					{
 						ddm.RefreshRate = DEFAULT_REFRESHRATE;
 
-						if(ddm.Format == D3DFMT_X8R8G8B8 || ddm.Format == D3DFMT_R5G6B5)
+						if(ddm.Format == RGFMT_X8R8G8B8 || ddm.Format == RGFMT_R5G6B5)
 						{
 							auto iter_ = find_ddm(ddm);
 							if( iter_ == gDisplayMode.end() )
 							{
 								gDisplayMode.insert({ dmIndex++, ddm });
 								sprintf_safe(szBuf, "%d x %d %dbpp", ddm.Width, ddm.Height,
-									ddm.Format == D3DFMT_X8R8G8B8 ? 32 : 16);
+									ddm.Format == RGFMT_X8R8G8B8 ? 32 : 16);
 								pWidget->Add(szBuf);
 							}
 						}
@@ -227,10 +227,10 @@ void ZOptionInterface::InitInterfaceOption(void)
 					ddm.Width = widths[i / 2];
 					ddm.Height = heights[i / 2];
 					ddm.RefreshRate = DEFAULT_REFRESHRATE;
-					ddm.Format = ((i % 2 == 1) ? D3DFMT_X8R8G8B8 : D3DFMT_R5G6B5);
+					ddm.Format = ((i % 2 == 1) ? RGFMT_X8R8G8B8 : RGFMT_R5G6B5);
 
 					int bpp = (i % 2 == 1) ? 32 : 16;
-					gDisplayMode.insert(map<int, D3DDISPLAYMODE>::value_type(i, ddm));
+					gDisplayMode.insert(map<int, RGDisplayMode>::value_type(i, ddm));
 					sprintf_safe(szBuf, "%dx%d  %d bpp", ddm.Width, ddm.Height, bpp);
 					pWidget->Add(szBuf);
 				}
@@ -616,7 +616,7 @@ bool ZOptionInterface::SaveInterfaceOption(void)
 	{
 		Z_VIDEO_WIDTH = RGetScreenWidth();
 		Z_VIDEO_HEIGHT	= RGetScreenHeight();
-		Z_VIDEO_BPP	= RGetPixelFormat()==D3DFMT_X8R8G8B8 ? 32:16 ;
+		Z_VIDEO_BPP	= RGetPixelFormat()==RGFMT_X8R8G8B8 ? 32:16 ;
 
 		[&] {
 			auto FullscreenModeWidget = ZFindWidgetAs<MComboBox>("FullscreenMode");
@@ -1199,12 +1199,12 @@ void ZOptionInterface::OptimizationVideoOption()
 		pCombo	= (MComboBox*)pResource->FindWidget("ScreenResolution");
 		if( pCombo != 0)
 		{
-			D3DDISPLAYMODE ddm;
+			RGDisplayMode ddm;
 			ddm.Width = 640;
 			ddm.Height = 480;
-			ddm.Format = D3DFMT_R5G6B5;
+			ddm.Format = RGFMT_R5G6B5;
 			ddm.RefreshRate = DEFAULT_REFRESHRATE;
-			map<int, D3DDISPLAYMODE>::iterator iter_ = find_ddm(ddm);
+			map<int, RGDisplayMode>::iterator iter_ = find_ddm(ddm);
 			if( iter_ != gDisplayMode.end() )
 			{
 				int n = iter_->first;
@@ -1601,7 +1601,7 @@ void ZOptionInterface::GetOldScreenResolution()
 	Mint::GetInstance()->GetMainFrame()->SetSize(ModeParams.nWidth, ModeParams.nHeight);
 	Resize(ModeParams.nWidth, ModeParams.nHeight);
 
-	D3DDISPLAYMODE ddm;
+	RGDisplayMode ddm;
 	ddm.Width = ModeParams.nWidth;
 	ddm.Height = ModeParams.nHeight;
 	ddm.Format = ModeParams.PixelFormat;
@@ -1623,11 +1623,11 @@ bool ZOptionInterface::IsDiffScreenResolution()
 	if(pWidget)
 	{
 		int nSel = pWidget->GetSelIndex();
-		D3DDISPLAYMODE ddm = (gDisplayMode.find( nSel ))->second;
+		RGDisplayMode ddm = (gDisplayMode.find( nSel ))->second;
 		if( ddm.Width == RGetScreenWidth() && ddm.Height == RGetScreenHeight() && ddm.Format == RGetPixelFormat() )
 			return false;
 #ifdef _DEBUG
-		mlog( "%d/%d , %d/%d, %d/%d\n", ddm.Width, RGetScreenWidth(), ddm.Height, RGetScreenHeight(), ddm.Format == D3DFMT_X8R8G8B8 ? 32 : 16, RGetPixelFormat() == D3DFMT_X8R8G8B8 ? 32 : 16 );
+		mlog( "%d/%d , %d/%d, %d/%d\n", ddm.Width, RGetScreenWidth(), ddm.Height, RGetScreenHeight(), ddm.Format == RGFMT_X8R8G8B8 ? 32 : 16, RGetPixelFormat() == RGFMT_X8R8G8B8 ? 32 : 16 );
 #endif
 	}
 	return true;
@@ -1642,14 +1642,14 @@ bool ZOptionInterface::TestScreenResolution()
 	{
 		RMODEPARAMS	ModeParams;
 
-		map<int, D3DDISPLAYMODE>::iterator iter = gDisplayMode.find( pWidget->GetSelIndex() );
+		map<int, RGDisplayMode>::iterator iter = gDisplayMode.find( pWidget->GetSelIndex() );
 		if( iter == gDisplayMode.end() )
 		{
 			mlog("선택한 해상도가 존재하지 않아서 해상도 변경에 실패하였습니다..\n" );
 			return false;
 		}
 
-		D3DDISPLAYMODE ddm = iter->second;
+		RGDisplayMode ddm = iter->second;
 
 		mOldScreenWidth	= RGetScreenWidth();
 		mOldScreenHeight	= RGetScreenHeight();

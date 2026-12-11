@@ -10,7 +10,6 @@ add_target(NAME MatchServer_lib TYPE STATIC SOURCES "${src}")
 
 target_include_directories(MatchServer_lib PUBLIC
 	.
-	../sdk/dx9/Include
 	../cml/Include
 	../rapidxml/Include
 	../CSCommon/Include
@@ -23,8 +22,6 @@ target_include_directories(MatchServer_lib PUBLIC
 )
 
 target_link_libraries(MatchServer_lib PUBLIC
-	msvcrt.lib
-	msvcmrt.lib
 	${ZLIB_LIBRARY}
 	sodium
 	sqlite3
@@ -54,3 +51,6 @@ install(
 	DESTINATION "server/"
 	PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
 )
+if (MSVC)
+	target_link_libraries(MatchServer_lib PUBLIC msvcrt.lib msvcmrt.lib)
+endif()

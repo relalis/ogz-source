@@ -14,7 +14,7 @@ _USING_NAMESPACE_REALSPACE2
 #define EFFECTBASE_FLUSH_COUNT		128
 
 
-#define ZEFFECTBASE_D3DFVF	 (D3DFVF_XYZ|D3DFVF_DIFFUSE|D3DFVF_TEX1)
+#define ZEFFECTBASE_D3DFVF	 (RGFVF_XYZ|RGFVF_DIFFUSE|RGFVF_TEX1)
 
 struct ZEFFECTCUSTOMVERTEX {
 	v3 pos;
@@ -36,8 +36,8 @@ protected:
 
 	RBaseTexture	*m_pBaseTexture;
 
-	static LPDIRECT3DVERTEXBUFFER9	m_pVB;
-	static LPDIRECT3DINDEXBUFFER9	m_pIB;
+	static RGVertexBuffer*	m_pVB;
+	static RGIndexBuffer*	m_pIB;
 
 	static DWORD	m_dwBase;
 

@@ -83,7 +83,7 @@ protected:
 	bool				m_bShowInterface{};
 
 	bool				m_bCursor{};
-	LPDIRECT3DSURFACE9	m_pCursorSurface{};
+	RGSurface*	m_pCursorSurface{};
 
 	u32					m_dwFrameMoveClock{};
 
@@ -220,6 +220,7 @@ public:
 	void OnDraw(MDrawContext *pDC);
 
 	void SetCursorEnable(bool bEnable);
+	void UpdateRelativeMouse();
 	void OnResetCursor();
 	bool IsCursorEnable() { return m_bCursor; }
 

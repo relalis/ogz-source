@@ -6,7 +6,7 @@
 #include <map>
 #include "RBaseTexture.h"
 #include "RTypes.h"
-#include <d3d9.h>
+#include "RGfx.h"
 
 _USING_NAMESPACE_REALSPACE2
 
@@ -19,9 +19,9 @@ public:
 
 	void CheckAniTexture();
 
-	LPDIRECT3DTEXTURE9 GetTexture();
+	RGTexture* GetTexture();
 
-	void Restore(LPDIRECT3DDEVICE9 dev,char* path=NULL);
+	void Restore(RGDevice* dev,char* path=NULL);
 
 	void	SetTColor(u32 color);
 	u32		GetTColor();
@@ -30,12 +30,12 @@ public:
 
 	RBaseTexture*  m_pToonTexture;
 
-	D3DTEXTUREFILTERTYPE m_FilterType;
-	D3DTEXTUREFILTERTYPE m_ToonFilterType;
+	RGTEXTUREFILTERTYPE m_FilterType;
+	RGTEXTUREFILTERTYPE m_ToonFilterType;
 
 	u32					m_AlphaRefValue;
-	D3DTEXTUREOP		m_TextureBlendMode;
-	D3DTEXTUREOP		m_ToonTextureBlendMode;
+	RGTEXTUREOP		m_TextureBlendMode;
+	RGTEXTUREOP		m_ToonTextureBlendMode;
 
 	color_r32 m_ambient;
 	color_r32 m_diffuse;
@@ -99,7 +99,7 @@ public:
 	int		SaveList(char* name);
 
 	void	DelAll();
-	void	Restore(LPDIRECT3DDEVICE9 dev, char* path = NULL);
+	void	Restore(RGDevice* dev, char* path = NULL);
 
 	void	CheckUsed(bool b);
 	void	ClearUsedCheck();
@@ -109,10 +109,10 @@ public:
 
 	RMtrl*	Get_s(int mtrl_id,int sub_id);
 
-	LPDIRECT3DTEXTURE9 Get(int id);
-	LPDIRECT3DTEXTURE9 Get(int id,int sub_id);
-	LPDIRECT3DTEXTURE9 GetUser(int id);
-	LPDIRECT3DTEXTURE9 Get(char* name);
+	RGTexture* Get(int id);
+	RGTexture* Get(int id,int sub_id);
+	RGTexture* GetUser(int id);
+	RGTexture* Get(char* name);
 
 	RMtrl*  GetMtrl(char* name);
 	RMtrl*  GetToolMtrl(char* name);

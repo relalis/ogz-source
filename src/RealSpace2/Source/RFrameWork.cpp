@@ -1,6 +1,6 @@
 #include "stdafx.h"
 
-#ifdef WIN32
+#ifdef RS_CLIENT
 
 #include "MDebug.h"
 #include "RealSpace2.h"
@@ -8,11 +8,8 @@
 #include "RFont.h"
 #include "RMeshUtil.h"
 #include "RS2.h"
-#include "RS2Vulkan.h"
 #include "RBspObject.h"
-#include <Windows.h>
-
-#pragma comment(lib,"winmm.lib")
+#include "SdlWindow.h"
 
 #ifndef _PUBLISH
 #define __BP(i,n)	MBeginProfile(i,n);
@@ -20,24 +17,6 @@
 #else
 #define __BP(i,n) ;
 #define __EP(i) ;
-#endif
-
-#define UNICODE_WINDOW
-
-#ifdef UNICODE_WINDOW
-const auto RegisterClassX = RegisterClassW;
-const auto PeekMessageX = PeekMessageW;
-const auto DispatchMessageX = DispatchMessageW;
-#define CreateWindowX CreateWindowW
-using WNDCLASSX = WNDCLASSW;
-#define TEXTX(expr) L##expr
-#else
-const auto RegisterClassX = RegisterClassA;
-const auto PeekMessageX = PeekMessageA;
-const auto DispatchMessageX = DispatchMessageA;
-#define CreateWindowX CreateWindowA
-using WNDCLASSX = WNDCLASSA;
-#define TEXTX(expr) expr
 #endif
 
 #define RTOOLTIP_GAP 700
@@ -56,24 +35,15 @@ extern HWND g_hWnd;
 static bool g_bActiveg_bActive;
 #endif
 
-static RECT g_rcWindowBounds;
 static WNDPROC g_WinProc;
 static RFFUNCTION g_pFunctions[RF_ENDOFRFUNCTIONTYPE];
-
-#ifdef _USE_GDIPLUS
-#include "unknwn.h"
-#include "gdiplus.h"
-
-static Gdiplus::GdiplusStartupInput g_gdiplusStartupInput;
-static ULONG_PTR g_gdiplusToken;
-#endif
 
 void RSetFunction(RFUNCTIONTYPE ft, RFFUNCTION pfunc) {
 	g_pFunctions[ft] = pfunc;
 }
 
 bool RIsActive() {
-	return GetActiveWindow() == g_hWnd;
+	return plat::IsWindowActive(g_hWnd);
 }
 
 RRESULT RFrame_Error()
@@ -85,10 +55,6 @@ RRESULT RFrame_Error()
 
 void RFrame_Create()
 {
-#ifdef _USE_GDIPLUS
-	Gdiplus::GdiplusStartup(&g_gdiplusToken, &g_gdiplusStartupInput, NULL);
-#endif
-	GetWindowRect(g_hWnd, &g_rcWindowBounds);
 }
 
 void RFrame_Restore()
@@ -103,10 +69,6 @@ void RFrame_Destroy()
 	if(g_pFunctions[RF_DESTROY])
 		g_pFunctions[RF_DESTROY](NULL);
 	RCloseDisplay();
-
-#ifdef _USE_GDIPLUS
-	Gdiplus::GdiplusShutdown(g_gdiplusToken);
-#endif
 }
 
 void RFrame_Invalidate()
@@ -157,19 +119,11 @@ void RFrame_RenderD3D9()
 	__EP(5007);
 }
 
-void RFrame_RenderVulkan()
-{
-	GetRS2().DrawStatic<RS2Vulkan>();
-}
-
 void RFrame_Render()
 {
 	if (!RIsActive() && RIsFullscreen()) return;
 
-	if (GetRS2().UsingD3D9())
-		return RFrame_RenderD3D9();
-
-	return RFrame_RenderVulkan();
+	return RFrame_RenderD3D9();
 }
 
 void RFrame_PrePresent()
@@ -178,47 +132,23 @@ void RFrame_PrePresent()
 		g_pFunctions[RF_PREPRESENT](nullptr);
 }
 
-LRESULT FAR PASCAL WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
+// Window-level handling that used to live in the Win32 WndProc wrapper.
+static void HandleFrameworkMessage(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
-	// Handle messages
 	switch (message)
 	{
-	case WM_SYSCOMMAND:
-	{
-		switch (wParam)
-		{
-			// Trap ALT so it doesn't pause the app
-		case SC_PREVWINDOW:
-		case SC_NEXTWINDOW:
-		case SC_KEYMENU:
-		{
-			return 0;
-		}
-		break;
-		}
-	}
-	break;
-
 	case WM_ACTIVATEAPP:
 	{
 		if (wParam == TRUE) {
 			if (g_pFunctions[RF_ACTIVATE])
 				g_pFunctions[RF_ACTIVATE](NULL);
-			#ifdef GAME_FOCUS_CHECK
-			g_bActive = true;
-			#endif
 		}
 		else {
 			if (g_pFunctions[RF_DEACTIVATE])
 				g_pFunctions[RF_DEACTIVATE](NULL);
 
-			if (RIsFullscreen()) {
+			if (RIsFullscreen())
 				ShowWindow(hWnd, SW_MINIMIZE);
-				UpdateWindow(hWnd);
-			}
-			#ifdef GAME_FOCUS_CHECK
-			g_bActive = false;
-			#endif
 		}
 	}
 	break;
@@ -238,31 +168,20 @@ LRESULT FAR PASCAL WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam
 	}
 	break;
 	}
-	return g_WinProc(hWnd, message, wParam, lParam);
 }
 
-static bool RegisterWindowClass(HINSTANCE this_inst, WORD IconResID, WNDPROC WindowProc)
+static LRESULT DispatchWindowMessage(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
-	WNDCLASSX wc;
-	wc.style = CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS;
-	wc.lpfnWndProc = WindowProc;
-	wc.cbClsExtra = 0;
-	wc.cbWndExtra = sizeof(DWORD);
-	wc.hInstance = this_inst;
-	wc.hIcon = LoadIcon(this_inst, MAKEINTRESOURCE(IconResID));
-	wc.hCursor = 0;
-	wc.hbrBackground = NULL;
-	wc.lpszMenuName = NULL;
-	wc.lpszClassName = TEXTX("RealSpace2");
-	return RegisterClassX(&wc) != 0;
+	HandleFrameworkMessage(hWnd, message, wParam, lParam);
+	return g_WinProc ? g_WinProc(hWnd, message, wParam, lParam) : 0;
 }
 
-static bool InitGraphicsAPI(const RMODEPARAMS* ModeParams, HINSTANCE inst, HWND hWnd, GraphicsAPI API)
+static bool InitGraphicsAPI(const RMODEPARAMS* ModeParams, HWND hWnd)
 {
 	RFrame_Create();
 
 	ShowWindow(g_hWnd, SW_SHOW);
-	if (!RInitDisplay(g_hWnd, inst, ModeParams, API))
+	if (!RInitDisplay(g_hWnd, ModeParams))
 	{
 		mlog("Fatal error: Failed to initialize display\n");
 		return false;
@@ -282,86 +201,61 @@ static bool InitGraphicsAPI(const RMODEPARAMS* ModeParams, HINSTANCE inst, HWND 
 
 static int RenderLoop()
 {
-	MSG msg;
-
+	bool Running = true;
 	do
 	{
-		auto GotMsg = PeekMessageX(&msg, NULL, 0U, 0U, PM_REMOVE);
+		Running = plat::PumpEvents(g_hWnd, DispatchWindowMessage);
 
-		if (GotMsg)
-		{
-			TranslateMessage(&msg);
-			DispatchMessageX(&msg);
-		}
-		else
-		{
-			__BP(5006, "RMain::Run");
+		if (!Running)
+			break;
 
-			RFrame_Update();
-			RFrame_Render();
+		__BP(5006, "RMain::Run");
 
-			__EP(5006);
+		RFrame_Update();
+		RFrame_Render();
 
-			MCheckProfileCount();
-		}
-		#ifdef GAME_FOCUS_CHECK
-		if (!g_bActive)
+		__EP(5006);
+
+		MCheckProfileCount();
+
+		// Don't spin when minimized or in the background.
+		if (!RIsActive())
 			Sleep(10);
-		#endif
-	} while (WM_QUIT != msg.message);
+	} while (true);
 
-	return static_cast<int>(msg.wParam);
+	return 0;
 }
 
-static bool RCreateWindow(const char *AppName, HINSTANCE this_inst, HINSTANCE prev_inst,
-	RMODEPARAMS *ModeParams, WORD IconResID)
+int RMain(const char *AppName, RMODEPARAMS *ModeParams, WNDPROC winproc)
 {
-#ifndef UNICODE_WINDOW
-	auto AdjAppName = AppName;
-#else
-	wchar_t AdjAppName[256];
+	g_WinProc = winproc;
 
-	// CreateWindowExW for some reason takes a wchar_t* but treats it as a char*, meaning that the
-	// window title gets cut off when passed a proper wchar_t since the wide ASCII values have
-	// null higher bytes.
-	// To prevent this, we copy the char bytes into the wchar_t array instead of converting them.
-	// No idea why this happens.
-	memcpy(AdjAppName, AppName, min(std::size(AdjAppName), strlen(AppName) + 1));
-
-	/*auto len = MultiByteToWideChar(CP_UTF8, 0, AppName, -1, AdjAppName, std::size(AdjAppName));
-	if (len == 0)
-		return false;*/
-#endif
-
-	// Make a window
-	if (!RegisterWindowClass(this_inst, IconResID, WndProc))
-		return false;
-
-	auto Style = GetWindowStyle(*ModeParams);
-	g_hWnd = CreateWindowX(TEXTX("RealSpace2"), AdjAppName, Style, CW_USEDEFAULT, CW_USEDEFAULT,
-		ModeParams->nWidth, ModeParams->nHeight, NULL, NULL, this_inst, NULL);
+	g_hWnd = plat::CreateGameWindow(AppName, ModeParams->nWidth, ModeParams->nHeight);
+	if (!g_hWnd)
+	{
+		mlog("Failed to create window\n");
+		return 1;
+	}
 
 	RAdjustWindow(ModeParams);
 
-	return true;
-}
+	ShowCursor(FALSE);
 
-int RMain(const char *AppName, HINSTANCE this_inst, HINSTANCE prev_inst, LPSTR cmdline,
-	int cmdshow, RMODEPARAMS *ModeParams, WNDPROC winproc, WORD IconResID,
-	GraphicsAPI API)
-{
-	g_WinProc = winproc ? winproc : DefWindowProc;
+	// The game creates its cursor/UI state on WM_CREATE under Windows.
+	if (g_WinProc)
+		g_WinProc(g_hWnd, WM_CREATE, 0, 0);
 
-	if (!RCreateWindow(AppName, this_inst, prev_inst, ModeParams, IconResID))
+	if (!InitGraphicsAPI(ModeParams, g_hWnd))
 		return 1;
 
-	while (ShowCursor(FALSE) > 0)
-		Sleep(10);
+	auto ret = RenderLoop();
 
-	if (!InitGraphicsAPI(ModeParams, this_inst, g_hWnd, API))
-		return 1;
+	if (g_WinProc)
+		g_WinProc(g_hWnd, WM_DESTROY, 0, 0);
+	plat::DestroyGameWindow(g_hWnd);
+	g_hWnd = nullptr;
 
-	return RenderLoop();
+	return ret;
 }
 
 _NAMESPACE_REALSPACE2_END
@@ -369,4 +263,3 @@ _NAMESPACE_REALSPACE2_END
 #endif
 
 #undef __BP
-#undef __EP

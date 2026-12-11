@@ -20,7 +20,7 @@ struct RParticle {
 struct POINTVERTEX
 {
 	rvector v;
-	D3DCOLOR color;
+	RGColor color;
 
 	static const u32 FVF;
 };
@@ -66,7 +66,7 @@ public:
 	static bool Restore();
 	static bool Invalidate();
 
-	static LPDIRECT3DVERTEXBUFFER9 m_pVB;
+	static RGVertexBuffer* m_pVB;
 	static DWORD m_dwBase;
 };
 

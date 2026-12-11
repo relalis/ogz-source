@@ -625,10 +625,10 @@ void	RHEMesh::Draw()
 		++nPrimitive;
 	}
 
-	RGetDevice()->SetRenderState( D3DRS_FILLMODE, D3DFILL_WIREFRAME );
+	RGetDevice()->SetRenderState( RGRS_FILLMODE, RGFILL_WIREFRAME );
 	RGetDevice()->SetFVF( RVertexType );
-	RGetDevice()->DrawPrimitiveUP( D3DPT_TRIANGLELIST, nPrimitive, pVertices, sizeof(RVertex) );
-	RGetDevice()->SetRenderState( D3DRS_FILLMODE, D3DFILL_SOLID );
+	RGetDevice()->DrawPrimitiveUP( RGPT_TRIANGLELIST, nPrimitive, pVertices, sizeof(RVertex) );
+	RGetDevice()->SetRenderState( RGRS_FILLMODE, RGFILL_SOLID );
 
 	delete[]	pVertices;
 }
@@ -1368,13 +1368,13 @@ void	RButterflyMesh::Draw()
 		++nPrimitive;
 	}
 
-	RGetDevice()->SetRenderState( D3DRS_LIGHTING, FALSE );
+	RGetDevice()->SetRenderState( RGRS_LIGHTING, FALSE );
 	RGetDevice()->SetTexture( 0, NULL );
-	RGetDevice()->SetRenderState( D3DRS_FILLMODE, D3DFILL_WIREFRAME );
+	RGetDevice()->SetRenderState( RGRS_FILLMODE, RGFILL_WIREFRAME );
 	RGetDevice()->SetFVF( RVertexType );
-	RGetDevice()->DrawPrimitiveUP( D3DPT_TRIANGLELIST, nPrimitive, pVertices, sizeof(RVertex) );
-	RGetDevice()->SetRenderState( D3DRS_FILLMODE, D3DFILL_SOLID );
-	RGetDevice()->SetRenderState( D3DRS_LIGHTING, TRUE );
+	RGetDevice()->DrawPrimitiveUP( RGPT_TRIANGLELIST, nPrimitive, pVertices, sizeof(RVertex) );
+	RGetDevice()->SetRenderState( RGRS_FILLMODE, RGFILL_SOLID );
+	RGetDevice()->SetRenderState( RGRS_LIGHTING, TRUE );
 
 	delete[]	pVertices;
 }

@@ -104,7 +104,7 @@ public:
 	RMtrl*	GetMtrl(int i=0);
 
 	void	SetMtrlDiffuse(RMtrl* pMtrl,float vis_alpha);
-	void	SetMtrl(RMtrl* pMtrl,float vis_alpha,bool bNpc,D3DCOLORVALUE color );
+	void	SetMtrl(RMtrl* pMtrl,float vis_alpha,bool bNpc,RGColorValue color );
 	void	SetMtrl(color_r32* c,float vis_alpha);
 
 public:

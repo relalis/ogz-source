@@ -254,6 +254,7 @@ int GetAndPos(const char* szText);
 char GetAndChar(const char* szText);
 int RemoveAnd(char* szText);
 
+int RemoveAnd(char* szRemovedText, int maxlen, const char* szText);
 template<size_t size>
 int RemoveAnd(char(&szRemovedText)[size], const char* szText) {
 	return RemoveAnd(szRemovedText, size, szText);

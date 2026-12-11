@@ -10,8 +10,6 @@ target_include_directories(PatchCreator PUBLIC
 	../launcher/src)
 
 target_link_libraries(PatchCreator PRIVATE
-	msvcrt.lib
-	msvcmrt.lib
 	cml
 	launcher_lib
 	sodium

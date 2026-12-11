@@ -615,7 +615,7 @@ void LoadRGCommands(ZChatCmdManager& CmdManager)
 		CCF_ALL, 1, 1, true, "/freelook <0/1>", "");
 
 	CmdManager.AddCommand(0, "showrts", [](const char *line, int argc, char ** const argv) {
-		if (!CheckDeveloperMode("showrts") || !GetRS2().UsingD3D9())
+		if (!CheckDeveloperMode("showrts") || !GetRS2().UsingGfx())
 			return;
 
 		SetBool("Show RTs", GetRenderer().ShowRTsEnabled, argc, argv);

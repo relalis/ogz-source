@@ -1,7 +1,8 @@
 #include "stdafx.h"
 #include "MFileBox.h"
-#include <io.h>
-#include "Shlwapi.h"
+#include <filesystem>
+#include <fnmatch.h>
+
 
 MFileBox::MFileBox(const char* szFilter, MWidget* pParent, MListener* pListener)
 	: MListBox(szFilter, pParent, pListener)
@@ -19,27 +20,24 @@ void MFileBox::Refresh(const char* szFilter)
 	if(szFilter==NULL) szFilter = m_szFilter;
 	else strcpy_safe(m_szFilter, szFilter);
 
-    struct _finddata_t c_file;
-    long hFile;
-	char szName[_MAX_PATH];
-	int len;
+	// szFilter is a path with a wildcard in the file part, e.g. "Replay/*.gzr".
+	namespace fs = std::filesystem;
+	std::error_code ec;
+	fs::path Filter = szFilter;
+	fs::path Dir = Filter.parent_path();
+	std::string Pattern = Filter.filename().string();
 
-	if( (hFile = _findfirst( szFilter, &c_file )) != -1L ){
-		do{
-			len = strlen(c_file.name);
-			//strncpy(szName, c_file.name, len-4);
-			//szName[len-4]='\0';
-			strcpy_safe(szName, c_file.name);
-			//strupr(szName);
-			Add(szName);
-		}while( _findnext( hFile, &c_file ) == 0 );
-		_findclose(hFile);
+	for (auto& Entry : fs::directory_iterator(Dir.empty() ? fs::path(".") : Dir, ec))
+	{
+		auto Name = Entry.path().filename().string();
+		if (fnmatch(Pattern.c_str(), Name.c_str(), 0) == 0)
+			Add(Name.c_str());
 	}
-	
+
 	Sort();
 
-	PathSearchAndQualify(m_szFilter,m_szBaseDir,sizeof(m_szBaseDir));
-	PathRemoveFileSpec(m_szBaseDir);
+	auto Abs = fs::absolute(Dir.empty() ? fs::path(".") : Dir, ec);
+	strcpy_safe(m_szBaseDir, Abs.string().c_str());
 }
 
 const char* MFileBox::GetBaseDir(void)

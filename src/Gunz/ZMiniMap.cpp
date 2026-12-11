@@ -117,16 +117,16 @@ void ZMiniMap::OnDraw(MDrawContext* pDC)
 {
 	if(!m_pBaseTexture) return ;
 
-	LPDIRECT3DDEVICE9 pd3dDevice=RGetDevice();
+	RGDevice* pd3dDevice=RGetDevice();
 
-	pd3dDevice->SetRenderState( D3DRS_LIGHTING, FALSE);
+	pd3dDevice->SetRenderState( RGRS_LIGHTING, FALSE);
 
 	struct MINIMAPCUSTOMVERTEX{
 		FLOAT	x, y, z ;
 		FLOAT	tu, tv;
 	};
 
-#define D3DFVF_MINIMAPCUSTOMVERTEX (D3DFVF_XYZ|D3DFVF_TEX1)
+#define RGFVF_MINIMAPCUSTOMVERTEX (RGFVF_XYZ|RGFVF_TEX1)
 
 
 	MINIMAPCUSTOMVERTEX Sprite[4] = 
@@ -139,38 +139,38 @@ void ZMiniMap::OnDraw(MDrawContext* pDC)
 
 	RSetWBuffer(false);
 
-	pd3dDevice->SetSamplerState( 0, D3DSAMP_MAGFILTER , D3DTEXF_LINEAR);
-	pd3dDevice->SetSamplerState( 0, D3DSAMP_MINFILTER , D3DTEXF_LINEAR);
+	pd3dDevice->SetSamplerState( 0, RGSAMP_MAGFILTER , RGTEXF_LINEAR);
+	pd3dDevice->SetSamplerState( 0, RGSAMP_MINFILTER , RGTEXF_LINEAR);
 	
-	pd3dDevice->SetRenderState( D3DRS_ALPHABLENDENABLE, FALSE );
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_COLORARG1 , D3DTA_TEXTURE );
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_COLOROP, D3DTOP_SELECTARG1 );
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE );
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1 );
+	pd3dDevice->SetRenderState( RGRS_ALPHABLENDENABLE, FALSE );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_COLORARG1 , RGTA_TEXTURE );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_COLOROP, RGTOP_SELECTARG1 );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_ALPHAARG1, RGTA_TEXTURE );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_ALPHAOP, RGTOP_SELECTARG1 );
 
-	pd3dDevice->SetFVF(D3DFVF_MINIMAPCUSTOMVERTEX);
+	pd3dDevice->SetFVF(RGFVF_MINIMAPCUSTOMVERTEX);
 	pd3dDevice->SetTexture( 0, m_pBaseTexture->GetTexture() );
 
 	rmatrix World;
 	GetIdentityMatrix(World);
-	RSetTransform(D3DTS_WORLD, World);
+	RSetTransform(RGTS_WORLD, World);
 
 	RUpdateCamera();
 
-	pd3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, Sprite, sizeof(MINIMAPCUSTOMVERTEX));
+	pd3dDevice->DrawPrimitiveUP(RGPT_TRIANGLEFAN, 2, Sprite, sizeof(MINIMAPCUSTOMVERTEX));
 
-	pd3dDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, true);
-	pd3dDevice->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-	pd3dDevice->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+	pd3dDevice->SetRenderState(RGRS_ALPHABLENDENABLE, true);
+	pd3dDevice->SetRenderState(RGRS_SRCBLEND, RGBLEND_SRCALPHA);
+	pd3dDevice->SetRenderState(RGRS_DESTBLEND, RGBLEND_INVSRCALPHA);
 
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_COLORARG1 , D3DTA_TEXTURE );
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_COLORARG2 , D3DTA_TFACTOR );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_COLORARG1 , RGTA_TEXTURE );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_COLORARG2 , RGTA_TFACTOR );
 
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG1 , D3DTA_TEXTURE );
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_ALPHAOP , D3DTOP_SELECTARG1 );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_ALPHAARG1 , RGTA_TEXTURE );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_ALPHAOP , RGTOP_SELECTARG1 );
 
-	pd3dDevice->SetTextureStageState( 1, D3DTSS_COLOROP	, D3DTOP_DISABLE );
-	pd3dDevice->SetTextureStageState( 1, D3DTSS_ALPHAOP , D3DTOP_DISABLE );
+	pd3dDevice->SetTextureStageState( 1, RGTSS_COLOROP	, RGTOP_DISABLE );
+	pd3dDevice->SetTextureStageState( 1, RGTSS_ALPHAOP , RGTOP_DISABLE );
 
 	rboundingbox *pbb = &ZGetGame()->GetWorld()->GetBsp()->GetRootNode()->bbTree;
 
@@ -218,22 +218,22 @@ void ZMiniMap::OnDraw(MDrawContext* pDC)
 		World._31 = right.z;	World._32 = dir.z;	World._33 = up.z;
 
 		World._41 = pos.x;		World._42 = pos.y;	World._43 = 0;
-		RSetTransform(D3DTS_WORLD, World);
+		RSetTransform(RGTS_WORLD, World);
 
-		pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR, 0xff000000);
-		pd3dDevice->SetTextureStageState( 0, D3DTSS_COLOROP , D3DTOP_MODULATE );
+		pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR, 0xff000000);
+		pd3dDevice->SetTextureStageState( 0, RGTSS_COLOROP , RGTOP_MODULATE );
 		pd3dDevice->SetTexture( 0, m_pTeamColorTexture->GetTexture() );
-		pd3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, playerVer, sizeof(MINIMAPCUSTOMVERTEX));
+		pd3dDevice->DrawPrimitiveUP(RGPT_TRIANGLEFAN, 2, playerVer, sizeof(MINIMAPCUSTOMVERTEX));
 
 		World._41 = pos.x;		World._42 = pos.y;	World._43 = pos.z;
-		RSetTransform(D3DTS_WORLD, World);
+		RSetTransform(RGTS_WORLD, World);
 
-		pd3dDevice->SetRenderState(D3DRS_TEXTUREFACTOR, color);
-		pd3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, playerVer, sizeof(MINIMAPCUSTOMVERTEX));
+		pd3dDevice->SetRenderState(RGRS_TEXTUREFACTOR, color);
+		pd3dDevice->DrawPrimitiveUP(RGPT_TRIANGLEFAN, 2, playerVer, sizeof(MINIMAPCUSTOMVERTEX));
 
-		pd3dDevice->SetTextureStageState( 0, D3DTSS_COLOROP , D3DTOP_SELECTARG1 );
+		pd3dDevice->SetTextureStageState( 0, RGTSS_COLOROP , RGTOP_SELECTARG1 );
 		pd3dDevice->SetTexture( 0, m_pPlayerTexture->GetTexture() );
-		pd3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, playerVer, sizeof(MINIMAPCUSTOMVERTEX));
+		pd3dDevice->DrawPrimitiveUP(RGPT_TRIANGLEFAN, 2, playerVer, sizeof(MINIMAPCUSTOMVERTEX));
 
 
 	}

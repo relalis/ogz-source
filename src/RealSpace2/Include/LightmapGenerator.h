@@ -2,7 +2,7 @@
 
 #include "RNameSpace.h"
 #include "GlobalTypes.h"
-#ifdef _WIN32
+#ifdef RS_CLIENT
 #include "RMesh.h"
 #endif
 

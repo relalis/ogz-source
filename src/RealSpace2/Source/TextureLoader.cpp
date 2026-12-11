@@ -7,7 +7,7 @@
 #define STB_IMAGE_RESIZE_IMPLEMENTATION
 #include "stb/stb_image_resize.h"
 
-constexpr auto pool = D3DPOOL_MANAGED;
+constexpr auto pool = RGPOOL_MANAGED;
 
 // Returns the smallest n such that (length >> n) >= 4
 static int GetMinimumPower(int length)
@@ -33,15 +33,15 @@ static int GetInitialMipmapLevel(int width, int height, int levels, float sample
 	return std::min(min_level, texture_level);
 }
 
-static D3DPtr<IDirect3DTexture9> LoadDDS(const void* data, size_t size,
+static RGPtr<RGTexture> LoadDDS(const void* data, size_t size,
 	float sample_ratio, TextureInfo& info)
 {
-	D3DPtr<IDirect3DTexture9> ret;
+	RGPtr<RGTexture> ret;
 
 	auto tex = gli::load(static_cast<const char*>(data), size);
 	if (tex.format() == gli::FORMAT_UNDEFINED)
 		return nullptr;
-	auto format = static_cast<D3DFORMAT>(gli::dx{}.translate(tex.format()).D3DFormat);
+	auto format = static_cast<RGFORMAT>(gli::dx{}.translate(tex.format()).D3DFormat);
 
 	gli::texture2d tex2D(tex);
 	if (tex2D.empty())
@@ -72,7 +72,7 @@ static D3DPtr<IDirect3DTexture9> LoadDDS(const void* data, size_t size,
 	// Copy all mipmap levels after InitialMipmapLevel into the texture
 	for (size_t i = 0; i < Levels; ++i)
 	{
-		D3DLOCKED_RECT LockedRect;
+		RGLockedRect LockedRect;
 		if (FAILED(ret->LockRect(i, &LockedRect, nullptr, 0)))
 			return nullptr;
 
@@ -91,14 +91,14 @@ static D3DPtr<IDirect3DTexture9> LoadDDS(const void* data, size_t size,
 	return ret;
 }
 
-static D3DPtr<IDirect3DTexture9> LoadSTB(const void* data, size_t size,
+static RGPtr<RGTexture> LoadSTB(const void* data, size_t size,
 	float sample_ratio, TextureInfo& info)
 {
 	struct free_deleter {
 		void operator()(void* p) const { free(p); } };
 	using c_ptr = std::unique_ptr<u8[], free_deleter>;
 
-	D3DPtr<IDirect3DTexture9> ret;
+	RGPtr<RGTexture> ret;
 	auto* data_uc = static_cast<const stbi_uc*>(data);
 
 	int Width{}, Height{}, comp{};
@@ -131,17 +131,17 @@ static D3DPtr<IDirect3DTexture9> LoadSTB(const void* data, size_t size,
 		}
 	}
 
-	D3DFORMAT format;
+	RGFORMAT format;
 	if (comp == 4)
-		format = D3DFMT_A8R8G8B8;
+		format = RGFMT_A8R8G8B8;
 	else
-		format = D3DFMT_X8R8G8B8;
+		format = RGFMT_X8R8G8B8;
 
 	if (FAILED(RGetDevice()->CreateTexture(Width, Height, Levels, Usage,
 		format, pool, MakeWriteProxy(ret), nullptr)))
 		return nullptr;
 
-	D3DLOCKED_RECT LockedRect;
+	RGLockedRect LockedRect;
 	if (FAILED(ret->LockRect(0, &LockedRect, nullptr, 0)))
 	{
 		assert(false);
@@ -285,7 +285,7 @@ static FileType GetFileType(const void* data, size_t size, const char* ext)
 
 namespace RealSpace2
 {
-D3DPtr<IDirect3DTexture9> LoadTexture(const void * data, size_t size,
+RGPtr<RGTexture> LoadTexture(const void * data, size_t size,
 	float sample_ratio,
 	TextureInfo& info, const char * ext)
 {

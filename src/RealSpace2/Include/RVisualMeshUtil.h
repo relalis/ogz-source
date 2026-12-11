@@ -170,13 +170,13 @@ public:
 
 	void Init();
 
-	HRESULT Create(LPDIRECT3DDEVICE9 dev,int w,int h);
+	HRESULT Create(RGDevice* dev,int w,int h);
 	void	Destroy();
 
 	HRESULT UpdateTexture();
 	void	ProcessFire(int coolamount);
 
-	LPDIRECT3DTEXTURE9 GetTexture() { return m_pTexture; }
+	RGTexture* GetTexture() { return m_pTexture; }
 
 public:
 
@@ -187,7 +187,7 @@ public:
 
 	int					m_w;
 	int					m_h;
-	LPDIRECT3DTEXTURE9	m_pTexture;
+	RGTexture*	m_pTexture;
 	PALETTEENTRY		m_Palette[256];
 };
 

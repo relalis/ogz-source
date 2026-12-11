@@ -62,8 +62,8 @@ public:
 	bool Initialize(int nWorkspaceWidth, int nWorkspaceHeight, MDrawContext* pDC, MFont* pDefaultFont);
 	void Finalize();
 
-#ifdef WIN32
-	bool ProcessEvent(struct HWND__* hwnd, u32 message, u32 wparam, u32 lparam);
+#ifdef RS_CLIENT
+	bool ProcessEvent(HWND hwnd, u32 message, u32 wparam, u32 lparam);
 #endif
 
 	virtual void Run();
@@ -73,11 +73,11 @@ public:
 	MDrawContext* GetDrawContext();
 	static Mint* GetInstance();
 
-#ifdef WIN32
-	void SetHWND(struct HWND__* hWnd);
-	struct HWND__* GetHWND();
+#ifdef RS_CLIENT
+	void SetHWND(HWND hWnd);
+	HWND GetHWND();
 
-	struct HIMC__* m_hImc; // IME Composition handle
+	HIMC m_hImc; // IME Composition handle
 #endif
 
 	void EnableIME(bool bEnable);

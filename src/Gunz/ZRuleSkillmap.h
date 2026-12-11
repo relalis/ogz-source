@@ -34,7 +34,7 @@ private:
 
 	std::unordered_map<std::string, std::vector<Course>> Courses;
 	std::vector<Course> *pCurrentCourseSet;
-	D3DPtr<IDirect3DVertexBuffer9> pVB;
+	RGPtr<RGVertexBuffer> pVB;
 	int PrimitiveCount = 0;
 };
 

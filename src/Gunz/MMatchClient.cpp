@@ -142,7 +142,9 @@ MMatchClient::MMatchClient()
 MMatchClient::~MMatchClient()
 {
 	m_SafeUDP.SetCustomRecvCallback(NULL);
+	mlog("MMatchClient: stopping UDP thread\n");
 	m_SafeUDP.Destroy();
+	mlog("MMatchClient: UDP thread stopped\n");
 	ClearObjCaches();
 }
 
@@ -216,7 +218,7 @@ void MMatchClient::OnSockError(SOCKET sock, SOCKET_ERROR_EVENT ErrorEvent, int &
 {
 	MClient::OnSockError(sock, ErrorEvent, ErrorCode);
 	MLog("Socket Error: %d\n", ErrorCode);
-	if (ErrorCode == WSAECONNABORTED)
+	if (ErrorCode == ECONNABORTED)
 		OutputMessage(MZMOM_LOCALREPLY, "Disconnected", ErrorCode);
 	else
 		OutputMessage(MZMOM_LOCALREPLY, "TCP Socket Error(Code =  %d)", ErrorCode);
@@ -1031,7 +1033,7 @@ void MMatchClient::ParseUDPPacket(char* pData, MPacketHeader* pPacketHeader, u32
 					pCmd->m_Sender = uidPeer;
 				} else {
 					sockaddr_in Addr;
-					Addr.sin_addr.S_un.S_addr = dwIP;
+					Addr.sin_addr.s_addr = dwIP;
 					Addr.sin_port = nPort;
 					auto IP = GetIPv4String(Addr.sin_addr);
 
@@ -1086,7 +1088,7 @@ void MMatchClient::ParseUDPPacket(char* pData, MPacketHeader* pPacketHeader, u32
 				if (!pCmd->SetData(pData, &m_CommandManager))
 				{
 					sockaddr_in Addr;
-					Addr.sin_addr.S_un.S_addr = dwIP;
+					Addr.sin_addr.s_addr = dwIP;
 					Addr.sin_port = nPort;
 					auto IP = GetIPv4String(Addr.sin_addr);
 

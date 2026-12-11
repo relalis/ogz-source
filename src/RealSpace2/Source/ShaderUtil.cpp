@@ -8,9 +8,9 @@ using namespace RealSpace2;
 _NAMESPACE_REALSPACE2_BEGIN
 
 template <typename T, typename fn_t>
-static D3DPtr<T> CreateShader(const DWORD* Function, fn_t CreateShaderFunc)
+static RGPtr<T> CreateShader(const DWORD* Function, fn_t CreateShaderFunc)
 {
-	D3DPtr<T> Shader;
+	RGPtr<T> Shader;
 	auto hr = (RGetDevice()->*CreateShaderFunc)(Function, MakeWriteProxy(Shader));
 	if (FAILED(hr))
 	{
@@ -21,14 +21,14 @@ static D3DPtr<T> CreateShader(const DWORD* Function, fn_t CreateShaderFunc)
 	return Shader;
 }
 
-D3DPtr<IDirect3DVertexShader9> CreateVertexShader(const BYTE* Function) {
-	return CreateShader<IDirect3DVertexShader9>(reinterpret_cast<const DWORD*>(Function), &IDirect3DDevice9::CreateVertexShader);
+RGPtr<RGVertexShader> CreateVertexShader(const BYTE* Function) {
+	return CreateShader<RGVertexShader>(reinterpret_cast<const DWORD*>(Function), &RGDevice::CreateVertexShader);
 }
-D3DPtr<IDirect3DPixelShader9> CreatePixelShader(const BYTE* Function) {
-	return CreateShader<IDirect3DPixelShader9>(reinterpret_cast<const DWORD*>(Function), &IDirect3DDevice9::CreatePixelShader);
+RGPtr<RGPixelShader> CreatePixelShader(const BYTE* Function) {
+	return CreateShader<RGPixelShader>(reinterpret_cast<const DWORD*>(Function), &RGDevice::CreatePixelShader);
 }
 template <typename T, typename fn_t>
-static D3DPtr<T> CreateShaderFromFile(const char* Filename, fn_t CreateShaderFunc)
+static RGPtr<T> CreateShaderFromFile(const char* Filename, fn_t CreateShaderFunc)
 {
 	MFile::File File{ Filename };
 
@@ -44,11 +44,11 @@ static D3DPtr<T> CreateShaderFromFile(const char* Filename, fn_t CreateShaderFun
 	return CreateShader<T>(Function, CreateShaderFunc);
 }
 
-D3DPtr<IDirect3DVertexShader9> CreateVertexShaderFromFile(const char* Filename) {
-	return CreateShaderFromFile<IDirect3DVertexShader9>(Filename, &IDirect3DDevice9::CreateVertexShader);
+RGPtr<RGVertexShader> CreateVertexShaderFromFile(const char* Filename) {
+	return CreateShaderFromFile<RGVertexShader>(Filename, &RGDevice::CreateVertexShader);
 }
-D3DPtr<IDirect3DPixelShader9> CreatePixelShaderFromFile(const char* Filename) {
-	return CreateShaderFromFile<IDirect3DPixelShader9>(Filename, &IDirect3DDevice9::CreatePixelShader);
+RGPtr<RGPixelShader> CreatePixelShaderFromFile(const char* Filename) {
+	return CreateShaderFromFile<RGPixelShader>(Filename, &RGDevice::CreatePixelShader);
 }
 
 _NAMESPACE_REALSPACE2_END

@@ -65,12 +65,12 @@ void RBaseTexture::Resize()
 	SubCreateTexture(buf.get(), mzf.GetLength());
 }
 
-LPDIRECT3DTEXTURE9 RBaseTexture::GetTexture()
+RGTexture* RBaseTexture::GetTexture()
 {
 	return m_pTex.get();
 }
 
-BOOL IsCompressedTextureFormatOk(D3DFORMAT TextureFormat);
+BOOL IsCompressedTextureFormatOk(RGFORMAT TextureFormat);
 
 bool RBaseTexture::SubCreateTexture(const void* data, size_t size)
 {

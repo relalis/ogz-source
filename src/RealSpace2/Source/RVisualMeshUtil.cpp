@@ -197,40 +197,40 @@ void RWeaponTracks::Render()
 {
 	Update();
 
-	LPDIRECT3DDEVICE9 dev = RGetDevice();
+	RGDevice* dev = RGetDevice();
 
 	if(m_current_node_size > 1) {
 
 		MakeBuffer();
 
 		static rmatrix _init_mat = GetIdentityMatrix();
-		dev->SetTransform(D3DTS_WORLD, static_cast<D3DMATRIX*>(_init_mat));
+		dev->SetTransform(RGTS_WORLD, static_cast<RGMatrix*>(_init_mat));
 
-		dev->SetTextureStageState( 0, D3DTSS_COLORARG2, D3DTA_DIFFUSE );
-		dev->SetTextureStageState( 0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE );
-		dev->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_SELECTARG2 );
-		dev->SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_SELECTARG2 );
+		dev->SetTextureStageState( 0, RGTSS_COLORARG2, RGTA_DIFFUSE );
+		dev->SetTextureStageState( 0, RGTSS_ALPHAARG2, RGTA_DIFFUSE );
+		dev->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_SELECTARG2 );
+		dev->SetTextureStageState( 0, RGTSS_ALPHAOP,   RGTOP_SELECTARG2 );
 
-		dev->SetRenderState( D3DRS_CULLMODE, D3DCULL_NONE );
-		dev->SetRenderState( D3DRS_ALPHABLENDENABLE, TRUE);
-		dev->SetRenderState( D3DRS_SRCBLEND,  D3DBLEND_SRCALPHA );
-		dev->SetRenderState( D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA );
+		dev->SetRenderState( RGRS_CULLMODE, RGCULL_NONE );
+		dev->SetRenderState( RGRS_ALPHABLENDENABLE, TRUE);
+		dev->SetRenderState( RGRS_SRCBLEND,  RGBLEND_SRCALPHA );
+		dev->SetRenderState( RGRS_DESTBLEND, RGBLEND_INVSRCALPHA );
 
-		dev->SetRenderState( D3DRS_LIGHTING, FALSE );
-		dev->SetRenderState( D3DRS_ZWRITEENABLE, FALSE );
+		dev->SetRenderState( RGRS_LIGHTING, FALSE );
+		dev->SetRenderState( RGRS_ZWRITEENABLE, FALSE );
 
 		dev->SetTexture(0, NULL);
 		dev->SetFVF( RLVertexType );
 
 		if(m_bSpline)
-			dev->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, m_current_spline_vertex_size-2 ,(LPVOID)m_pVertSpline, sizeof(RLVertex));
+			dev->DrawPrimitiveUP(RGPT_TRIANGLESTRIP, m_current_spline_vertex_size-2 ,(LPVOID)m_pVertSpline, sizeof(RLVertex));
 		else
-			dev->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, m_current_vertex_size-2 ,(LPVOID)m_pVert, sizeof(RLVertex));
+			dev->DrawPrimitiveUP(RGPT_TRIANGLESTRIP, m_current_vertex_size-2 ,(LPVOID)m_pVert, sizeof(RLVertex));
 
-		dev->SetRenderState( D3DRS_CULLMODE, D3DCULL_CCW );
-		dev->SetRenderState( D3DRS_ALPHABLENDENABLE, FALSE);
-		dev->SetRenderState( D3DRS_ZWRITEENABLE, TRUE );
-		dev->SetRenderState( D3DRS_LIGHTING, TRUE );
+		dev->SetRenderState( RGRS_CULLMODE, RGCULL_CCW );
+		dev->SetRenderState( RGRS_ALPHABLENDENABLE, FALSE);
+		dev->SetRenderState( RGRS_ZWRITEENABLE, TRUE );
+		dev->SetRenderState( RGRS_LIGHTING, TRUE );
 
 	}
 }
@@ -375,7 +375,7 @@ RFireEffectTexture::~RFireEffectTexture()
 	Destroy();
 }
 
-HRESULT RFireEffectTexture::Create(LPDIRECT3DDEVICE9 dev, int w,int h)
+HRESULT RFireEffectTexture::Create(RGDevice* dev, int w,int h)
 {
 	m_w = w;
 	m_h = h;
@@ -389,7 +389,7 @@ HRESULT RFireEffectTexture::Create(LPDIRECT3DDEVICE9 dev, int w,int h)
 	m_pFireActive = m_pData;
 	m_pFireScratch = m_pData2;
 
-	return RGetDevice()->CreateTexture(w, h, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &m_pTexture, nullptr);
+	return RGetDevice()->CreateTexture(w, h, 1, 0, RGFMT_A8R8G8B8, RGPOOL_MANAGED, &m_pTexture, nullptr);
 }
 
 void RFireEffectTexture::Destroy()
@@ -435,7 +435,7 @@ HRESULT RFireEffectTexture::UpdateTexture()
 {
 	HRESULT hr;
 
-	D3DLOCKED_RECT lockedrect;
+	RGLockedRect lockedrect;
 	::ZeroMemory(&lockedrect, sizeof(lockedrect));
 
 	if (FAILED(hr = m_pTexture->LockRect(0, &lockedrect, NULL, 0))) 

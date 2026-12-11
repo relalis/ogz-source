@@ -1,7 +1,7 @@
 #pragma once
 
 #include "GlobalTypes.h"
-#include <d3d9.h>
+#include "RGfx.h"
 
 struct ScreenSpaceColorVertex
 {
@@ -9,7 +9,7 @@ struct ScreenSpaceColorVertex
 	u32 color;
 };
 
-constexpr u32 ScreenSpaceColorFVF = D3DFVF_XYZRHW | D3DFVF_DIFFUSE;
+constexpr u32 ScreenSpaceColorFVF = RGFVF_XYZRHW | RGFVF_DIFFUSE;
 
 struct ScreenSpaceTexVertex
 {
@@ -17,7 +17,7 @@ struct ScreenSpaceTexVertex
 	float tu, tv;
 };
 
-constexpr u32 ScreenSpaceTexFVF = D3DFVF_XYZRHW | D3DFVF_TEX1;
+constexpr u32 ScreenSpaceTexFVF = RGFVF_XYZRHW | RGFVF_TEX1;
 
 struct ScreenSpaceColorTexVertex
 {
@@ -26,7 +26,7 @@ struct ScreenSpaceColorTexVertex
 	float tu, tv;
 };
 
-constexpr u32 ScreenSpaceColorTexFVF = D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1;
+constexpr u32 ScreenSpaceColorTexFVF = RGFVF_XYZRHW | RGFVF_DIFFUSE | RGFVF_TEX1;
 
 struct WorldSpaceColorVertex
 {
@@ -34,7 +34,7 @@ struct WorldSpaceColorVertex
 	u32 color;
 };
 
-constexpr u32 WorldSpaceColorFVF = D3DFVF_XYZ | D3DFVF_DIFFUSE;
+constexpr u32 WorldSpaceColorFVF = RGFVF_XYZ | RGFVF_DIFFUSE;
 
 struct WorldSpaceTexVertex
 {
@@ -42,4 +42,4 @@ struct WorldSpaceTexVertex
 	float tu, tv;
 };
 
-constexpr u32 WorldSpaceTexFVF = D3DFVF_XYZ | D3DFVF_TEX1;
+constexpr u32 WorldSpaceTexFVF = RGFVF_XYZ | RGFVF_TEX1;

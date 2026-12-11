@@ -7,7 +7,7 @@ rvector RCameraPosition, RCameraDirection{ 1, 0, 0 }, RCameraUp{ 0, 0, 1 };
 rmatrix RView, RProjection, RViewProjection, RViewport, RViewProjectionViewport;
 rfrustum RViewFrustum;
 static float RFov_horiz, RFov_vert, RNearZ, RFarZ;
-static D3DVIEWPORT9 g_d3dViewport;
+static RGViewport g_d3dViewport;
 
 static void UpdateViewFrustum()
 {
@@ -33,7 +33,7 @@ void RSetCamera(const rvector &from, const rvector &at, const rvector &up)
 void RUpdateCamera()
 {
 	RView = ViewMatrix(RCameraPosition, RCameraDirection, RCameraUp);
-	RSetTransform(D3DTS_VIEW, RView);
+	RSetTransform(RGTS_VIEW, RView);
 
 	auto CheckNaN = [](auto& vec, const v3& def = { 1, 0, 0 })
 	{
@@ -55,7 +55,7 @@ void RSetProjection(float fFov, float fAspect, float fNearZ, float fFarZ)
 	RNearZ = fNearZ; RFarZ = fFarZ;
 
 	RProjection = PerspectiveProjectionMatrix(fAspect, RFov_vert, fNearZ, fFarZ);
-	RSetTransform(D3DTS_PROJECTION, RProjection);
+	RSetTransform(RGTS_PROJECTION, RProjection);
 
 	UpdateViewFrustum();
 }
@@ -64,18 +64,18 @@ void RSetProjection(float fFov, float fNearZ, float fFarZ) {
 	RSetProjection(fFov, static_cast<float>(RGetScreenWidth()) / RGetScreenHeight(), fNearZ, fFarZ);
 }
 
-D3DVIEWPORT9* RGetViewport() { return &g_d3dViewport; }
+RGViewport* RGetViewport() { return &g_d3dViewport; }
 
 void RSetViewport(int x1, int y1, int x2, int y2)
 {
-	D3DVIEWPORT9 *pViewport = RGetViewport();
+	RGViewport *pViewport = RGetViewport();
 
 	pViewport->X = x1; pViewport->Y = y1;
 	pViewport->Width = x2 - x1; pViewport->Height = y2 - y1;
 	pViewport->MinZ = 0;
 	pViewport->MaxZ = 1;
 	HRESULT hr = RGetDevice()->SetViewport(pViewport);
-	_ASSERT(hr == D3D_OK);
+	_ASSERT(hr == RG_OK);
 
 	float RSwx = (float)(x2 - x1) / 2;
 	float RSwy = (float)(y2 - y1) / 2;
@@ -96,7 +96,7 @@ rvector RGetCameraPosition()
 
 void RResetTransform()
 {
-	RSetTransform(D3DTS_VIEW, RView);
-	RSetTransform(D3DTS_PROJECTION, RProjection);
+	RSetTransform(RGTS_VIEW, RView);
+	RSetTransform(RGTS_PROJECTION, RProjection);
 }
 _NAMESPACE_REALSPACE2_END

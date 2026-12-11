@@ -34,6 +34,9 @@ struct ZTimerEvent
 
 ZTimer::ZTimer()
 {
+	// timeGetTime resolution is in milliseconds. Must be set on every platform: on non-Windows it used to stay 0,
+	// so every frame's elapsed time was ticks / 0 = +Inf (whole clip fired at once, no movement).
+	TicksPerSecond = 1000;
 #ifdef WIN32
 	LARGE_INTEGER Frequency;
 	auto qpf_ret = QueryPerformanceFrequency(&Frequency);

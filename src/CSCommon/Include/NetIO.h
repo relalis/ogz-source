@@ -10,15 +10,13 @@
 #else
 #include <vector>
 #include <thread>
+#include <memory>
 #include <array>
 #define ASIO_STANDALONE
 #include "asio.hpp"
 #ifdef R_OK
 #undef R_OK
 #endif
-namespace asio {
-using io_context = io_service;
-}
 #endif
 
 struct NetIO
@@ -32,9 +30,9 @@ struct NetIO
 		SOCKET Socket;
 #else	
 		Connection(asio::io_context& IOContext, asio::ip::tcp::socket Socket, void* Context = nullptr)
-			: Socket(std::move(Socket)), Strand(IOContext), Context(Context) {}
+			: Socket(std::move(Socket)), Strand(asio::make_strand(IOContext)), Context(Context) {}
 		asio::ip::tcp::socket Socket;
-		asio::io_context::strand Strand;
+		asio::strand<asio::io_context::executor_type> Strand;
 		void* Context;
 		std::array<u8, 8192> ReadBuffer;
 #endif
@@ -70,6 +68,9 @@ struct NetIO
 	using CallbackType = function_view<void(IOOperation, ConnectionHandle, const void*)>;
 	using LogCallbackType = void(const char*, ...);
 
+#ifdef USE_ASIO
+	~NetIO() { Destroy(); }
+#endif
 	bool Create(int Port, CallbackType Callback, bool Reuse = false);
 	void Destroy();
 
@@ -99,6 +100,9 @@ private:
 	std::vector<std::shared_ptr<Connection>> Connections;
 	std::mutex ConnectionsMutex;
 	std::atomic<bool> Stopped{false};
+	// Keeps io_context::run() from returning (and the context from entering the stopped state) while idle.
+	std::unique_ptr<asio::executor_work_guard<asio::io_context::executor_type>> WorkGuard;
+	std::thread IOThread;
 
 	template <typename... Args>
 	void Log(Args... args)

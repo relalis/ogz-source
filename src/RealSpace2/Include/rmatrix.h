@@ -1,7 +1,7 @@
 #pragma once
 
-typedef struct _D3DMATRIX D3DMATRIX;
-struct D3DXMATRIX;
+struct RGMatrix;
+struct rmatrix;
 
 struct rmatrix
 {
@@ -32,13 +32,10 @@ struct rmatrix
 	operator float* () { return reinterpret_cast<float*>(this); }
 	operator const float* () const { return reinterpret_cast<const float*>(this); }
 
-	rmatrix(const D3DMATRIX&);
-	rmatrix(const D3DXMATRIX&);
+	rmatrix(const RGMatrix&);
 
-	explicit operator D3DMATRIX* ();
-	explicit operator const D3DMATRIX* () const;
-	explicit operator D3DXMATRIX* ();
-	explicit operator const D3DXMATRIX* () const;
+	explicit operator RGMatrix* ();
+	explicit operator const RGMatrix* () const;
 
 	rmatrix& operator +=(const rmatrix& rhs) {
 		for (size_t i{}; i < 4; ++i)

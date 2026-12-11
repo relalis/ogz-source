@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include ".\ZGameTypeList.h"
+#include "ZGameTypeList.h"
 
 
 ZGameTypeConfig::ZGameTypeConfig( void)

@@ -4,6 +4,7 @@
 #include <memory>
 #include <algorithm>
 #include <climits>
+#include <limits>
 #include <cstring>
 #include "TMP.h"
 #include "GlobalTypes.h"
@@ -37,15 +38,16 @@ inline void SafeRelease(T& ptr)
 	ptr = nullptr;
 }
 
-struct D3DDeleter {
-	void operator()(struct IUnknown* ptr) const;
+struct RGDeleter {
+	template <typename T>
+	void operator()(T* ptr) const { if (ptr) ptr->Release(); }
 };
 
 template <typename T>
-using D3DPtr = std::unique_ptr<T, D3DDeleter>;
+using RGPtr = std::unique_ptr<T, RGDeleter>;
 
 template <typename T>
-inline void SafeRelease(D3DPtr<T>& ptr)
+inline void SafeRelease(RGPtr<T>& ptr)
 {
 	ptr = nullptr;
 }

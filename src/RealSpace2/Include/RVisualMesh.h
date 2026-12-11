@@ -107,11 +107,11 @@ struct RVisualLightMgr
 {
 	RVisualLightMgr();
 	int GetLightCount();
-	void SetLight(int index, D3DLIGHT9* light, bool ShaderOnly);
+	void SetLight(int index, RGLight* light, bool ShaderOnly);
 	void UpdateLight();
 	void Clone(RVisualMesh* pVMesh);
 
-	D3DLIGHT9 m_Light[VISUAL_LIGHT_MAX];
+	RGLight m_Light[VISUAL_LIGHT_MAX];
 	LightActivationType m_LightEnable[VISUAL_LIGHT_MAX];
 };
 
@@ -130,8 +130,8 @@ public:
 		Destroy();
 	}
 
-	HRESULT Create(LPDIRECT3DDEVICE9 dev) {
-		return dev->CreateQuery(D3DQUERYTYPE_OCCLUSION, &m_Query);
+	HRESULT Create(RGDevice* dev) {
+		return dev->CreateQuery(RGQUERYTYPE_OCCLUSION, &m_Query);
 	}
 
 	void Destroy() {
@@ -143,11 +143,11 @@ public:
 	}
 
 	HRESULT Begin() {
-		return m_Query->Issue(D3DISSUE_BEGIN);
+		return m_Query->Issue(RGISSUE_BEGIN);
 	}
 
 	HRESULT End() {
-		return m_Query->Issue(D3DISSUE_END);
+		return m_Query->Issue(RGISSUE_END);
 	}
 
 	u32 GetRenderCount() {
@@ -157,7 +157,7 @@ public:
 		int nCnt = 0;
 		m_DataCnt = 0;
 
-		while (m_Query->GetData((void*)&m_DataCnt, sizeof(u32), D3DGETDATA_FLUSH) == S_FALSE) {
+		while (m_Query->GetData((void*)&m_DataCnt, sizeof(u32), RGGETDATA_FLUSH) == S_FALSE) {
 			m_nSpendingTime++;
 			nCnt++;
 			if (nCnt > 5000) {
@@ -183,7 +183,7 @@ public:
 
 	int					m_nSpendingTime;
 	u32				m_DataCnt;
-	LPDIRECT3DQUERY9	m_Query;
+	RGQuery*	m_Query;
 };
 
 class RVisualMesh {
@@ -340,7 +340,7 @@ public:
 	bool GetWeaponDummyMatrix(WeaponDummyType type, rmatrix* mat, bool bLeft);
 	bool GetWeaponDummyPos(WeaponDummyType type, rvector* pos, bool bLeft);
 
-	void SetNPCBlendColor(D3DCOLORVALUE color) { m_NPCBlendColor = color; }
+	void SetNPCBlendColor(RGColorValue color) { m_NPCBlendColor = color; }
 
 	void SetSpRenderMode(int mode);
 	void ClearPartInfo();
@@ -387,7 +387,7 @@ public:
 
 	void SetClothValue(bool bGame, float fDist);
 
-	void SetLight(int index, D3DLIGHT9* light, bool ShaderOnly) {
+	void SetLight(int index, RGLight* light, bool ShaderOnly) {
 		m_LightMgr.SetLight(index, light, ShaderOnly);
 	}
 	void UpdateLight() { m_LightMgr.UpdateLight(); }
@@ -413,7 +413,7 @@ public:
 	// toon
 
 	rmatrix				m_ToonUVMat;
-	LPDIRECT3DTEXTURE9	m_ToonTexture;
+	RGTexture*	m_ToonTexture;
 	bool				m_bToonLighting;
 	bool				m_bToonTextureRender;
 	u32				m_bToonColor;
@@ -440,7 +440,7 @@ public:
 
 	int				m_nAnimationState;
 
-	D3DCOLORVALUE	m_NPCBlendColor;
+	RGColorValue	m_NPCBlendColor;
 
 	AniFrameInfo	m_FrameInfo[ani_mode_end];
 

@@ -37,11 +37,11 @@ RMtrl::RMtrl()
 	m_pAniTexture = NULL;
 
 	m_pToonTexture		= NULL;
-	m_FilterType		= D3DTEXF_LINEAR;
-	m_ToonFilterType	= D3DTEXF_POINT;
+	m_FilterType		= RGTEXF_LINEAR;
+	m_ToonFilterType	= RGTEXF_POINT;
 	m_AlphaRefValue		= 0x05;
-	m_TextureBlendMode		= D3DTOP_BLENDTEXTUREALPHA;
-	m_ToonTextureBlendMode	= D3DTOP_MODULATE2X;
+	m_TextureBlendMode		= RGTOP_BLENDTEXTUREALPHA;
+	m_ToonTextureBlendMode	= RGTOP_MODULATE2X;
 
 	m_bAniTex = false;
 	m_nAniTexCnt = 0;
@@ -53,7 +53,7 @@ RMtrl::RMtrl()
 	m_name_ani_tex_ext[0] = 0;
 	m_bObjectMtrl = false;
 
-	m_dwTFactorColor = D3DCOLOR_COLORVALUE(0.0f,1.0f,0.0f,0.0f);
+	m_dwTFactorColor = RGCOLOR_COLORVALUE(0.0f,1.0f,0.0f,0.0f);
 }
 
 RMtrl::~RMtrl()
@@ -72,7 +72,7 @@ RMtrl::~RMtrl()
 	}
 }
 
-LPDIRECT3DTEXTURE9 RMtrl::GetTexture() {
+RGTexture* RMtrl::GetTexture() {
 
 	if(m_bAniTex) {
 
@@ -164,7 +164,7 @@ void RMtrl::CheckAniTexture()
 	}
 }
 
-void RMtrl::Restore(LPDIRECT3DDEVICE9 dev,char* path)
+void RMtrl::Restore(RGDevice* dev,char* path)
 {
 	if(m_name[0] == 0) return;
 
@@ -347,7 +347,7 @@ void RMtrlMgr::DelAll()
 	m_id_last = 0;
 }
 
-void RMtrlMgr::Restore(LPDIRECT3DDEVICE9 dev,char* path)
+void RMtrlMgr::Restore(RGDevice* dev,char* path)
 {
 	if(size()==0) return;
 
@@ -423,7 +423,7 @@ RMtrl*	RMtrlMgr::Get_s(int mtrl_id,int sub_id)
 	return NULL;
 }
 
-LPDIRECT3DTEXTURE9 RMtrlMgr::Get(int id)
+RGTexture* RMtrlMgr::Get(int id)
 {
 	iterator node;
 
@@ -435,7 +435,7 @@ LPDIRECT3DTEXTURE9 RMtrlMgr::Get(int id)
 	return NULL;
 }
 
-LPDIRECT3DTEXTURE9 RMtrlMgr::Get(int id,int sub_id)
+RGTexture* RMtrlMgr::Get(int id,int sub_id)
 {
 	iterator node;
 
@@ -448,7 +448,7 @@ LPDIRECT3DTEXTURE9 RMtrlMgr::Get(int id,int sub_id)
 }
 
 
-LPDIRECT3DTEXTURE9 RMtrlMgr::GetUser(int u_id)
+RGTexture* RMtrlMgr::GetUser(int u_id)
 {
 	iterator node;
 
@@ -461,7 +461,7 @@ LPDIRECT3DTEXTURE9 RMtrlMgr::GetUser(int u_id)
 }
 
 
-LPDIRECT3DTEXTURE9 RMtrlMgr::Get(char* name)
+RGTexture* RMtrlMgr::Get(char* name)
 {
 	iterator node;
 

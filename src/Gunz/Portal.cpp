@@ -326,33 +326,33 @@ void Portal::OnResetDevice() {}
 
 void Portal::RenderEdge(const PortalInfo& portalinfo)
 {
-	RGetDevice()->SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+	RGetDevice()->SetRenderState(RGRS_ZWRITEENABLE, TRUE);
 
 	rmatrix World;
 	MakeWorldMatrix(&World,
 		portalinfo.Pos + portalinfo.Normal * 0.5,
 		portalinfo.Normal, portalinfo.Up);
 
-	RSetTransform(D3DTS_WORLD, World);
+	RSetTransform(RGTS_WORLD, World);
 
-	RGetDevice()->SetRenderState(D3DRS_COLORWRITEENABLE,
-		D3DCOLORWRITEENABLE_ALPHA | D3DCOLORWRITEENABLE_RED |
-		D3DCOLORWRITEENABLE_GREEN | D3DCOLORWRITEENABLE_BLUE);
-	RGetDevice()->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
-	RGetDevice()->SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
-	RGetDevice()->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-	RGetDevice()->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_TEXTURE);
+	RGetDevice()->SetRenderState(RGRS_COLORWRITEENABLE,
+		RGCOLORWRITEENABLE_ALPHA | RGCOLORWRITEENABLE_RED |
+		RGCOLORWRITEENABLE_GREEN | RGCOLORWRITEENABLE_BLUE);
+	RGetDevice()->SetRenderState(RGRS_ALPHABLENDENABLE, TRUE);
+	RGetDevice()->SetRenderState(RGRS_BLENDOP, RGBLENDOP_ADD);
+	RGetDevice()->SetRenderState(RGRS_SRCBLEND, RGBLEND_SRCALPHA);
+	RGetDevice()->SetRenderState(RGRS_DESTBLEND, RGBLEND_INVSRCALPHA);
+	RGetDevice()->SetTextureStageState(0, RGTSS_COLOROP, RGTOP_SELECTARG1);
+	RGetDevice()->SetTextureStageState(0, RGTSS_COLORARG1, RGTA_TEXTURE);
+	RGetDevice()->SetTextureStageState(0, RGTSS_COLORARG2, RGTA_DIFFUSE);
+	RGetDevice()->SetTextureStageState(0, RGTSS_ALPHAOP, RGTOP_SELECTARG1);
+	RGetDevice()->SetTextureStageState(0, RGTSS_ALPHAARG1, RGTA_TEXTURE);
+	RGetDevice()->SetTextureStageState(0, RGTSS_ALPHAARG2, RGTA_TEXTURE);
 
 	// Use alpha testing to draw only the edge
-	RGetDevice()->SetRenderState(D3DRS_ALPHAREF, 0x00000001);
-	RGetDevice()->SetRenderState(D3DRS_ALPHATESTENABLE, TRUE);
-	RGetDevice()->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_GREATEREQUAL);
+	RGetDevice()->SetRenderState(RGRS_ALPHAREF, 0x00000001);
+	RGetDevice()->SetRenderState(RGRS_ALPHATESTENABLE, TRUE);
+	RGetDevice()->SetRenderState(RGRS_ALPHAFUNC, RGCMP_GREATEREQUAL);
 
 	RGetDevice()->SetTexture(0, PortalEdgeTex[portalinfo.Index].get()->GetTexture());
 
@@ -360,10 +360,10 @@ void Portal::RenderEdge(const PortalInfo& portalinfo)
 
 	RGetDevice()->SetTexture(0, NULL);
 
-	RGetDevice()->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
-	RGetDevice()->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_DISABLE);
-	RGetDevice()->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+	RGetDevice()->SetRenderState(RGRS_ALPHABLENDENABLE, FALSE);
+	RGetDevice()->SetRenderState(RGRS_ALPHATESTENABLE, FALSE);
+	RGetDevice()->SetTextureStageState(0, RGTSS_COLOROP, RGTOP_DISABLE);
+	RGetDevice()->SetTextureStageState(0, RGTSS_ALPHAOP, RGTOP_DISABLE);
 }
 
 static void GetIntersectedScreenLine(rvector &pos, rvector &dir)
@@ -637,7 +637,7 @@ void Portal::RedirectCamera()
 	MakeNearProjectionMatrix = ret.MakeNearProjectionMatrix;
 
 	auto View = ViewMatrix(CameraPos, CameraDir, CameraUp);
-	RSetTransform(D3DTS_VIEW, View);
+	RSetTransform(RGTS_VIEW, View);
 
 	LookingThroughPortal = true;
 
@@ -745,18 +745,18 @@ struct ContextSaver {
 
 	ContextSaver()
 	{
-		World = RGetTransform(D3DTS_WORLD);
-		View = RGetTransform(D3DTS_VIEW);
-		Projection = RGetTransform(D3DTS_PROJECTION);
+		World = RGetTransform(RGTS_WORLD);
+		View = RGetTransform(RGTS_VIEW);
+		Projection = RGetTransform(RGTS_PROJECTION);
 
 		Frustum = RViewFrustum;
 	}
 
 	~ContextSaver()
 	{
-		RSetTransform(D3DTS_WORLD, World);
-		RSetTransform(D3DTS_VIEW, View);
-		RSetTransform(D3DTS_PROJECTION, Projection);
+		RSetTransform(RGTS_WORLD, World);
+		RSetTransform(RGTS_VIEW, View);
+		RSetTransform(RGTS_PROJECTION, Projection);
 
 		RViewFrustum = Frustum;
 	}
@@ -783,33 +783,33 @@ void Portal::RenderPortals(const RecursionContext& rc)
 				MLog("Depth %d, %d visible\n", rc.Depth, i);
 			}
 
-			RSetTransform(D3DTS_WORLD, portalinfo.World);
+			RSetTransform(RGTS_WORLD, portalinfo.World);
 
 			// Draw black surface
-			RGetDevice()->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
-			RGetDevice()->SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
-			RGetDevice()->SetRenderState(D3DRS_ZENABLE, TRUE);
-			RGetDevice()->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+			RGetDevice()->SetRenderState(RGRS_ALPHABLENDENABLE, FALSE);
+			RGetDevice()->SetRenderState(RGRS_ZWRITEENABLE, TRUE);
+			RGetDevice()->SetRenderState(RGRS_ZENABLE, TRUE);
+			RGetDevice()->SetRenderState(RGRS_ZFUNC, RGCMP_LESSEQUAL);
 
 			// Set color argument to black constant color
-			RGetDevice()->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TFACTOR);
-			RGetDevice()->SetRenderState(D3DRS_TEXTUREFACTOR, 0);
+			RGetDevice()->SetTextureStageState(0, RGTSS_COLORARG1, RGTA_TFACTOR);
+			RGetDevice()->SetRenderState(RGRS_TEXTUREFACTOR, 0);
 
 			EdgeMesh.Draw();
 
 			// Reset color argument to texture
-			RGetDevice()->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+			RGetDevice()->SetTextureStageState(0, RGTSS_COLORARG1, RGTA_TEXTURE);
 
 			// Write portal outline to stencil buffer
-			RGetDevice()->SetRenderState(D3DRS_STENCILENABLE, TRUE);
-			RGetDevice()->SetRenderState(D3DRS_STENCILREF, 0);
-			RGetDevice()->SetRenderState(D3DRS_STENCILFUNC, D3DCMP_NEVER);
-			RGetDevice()->SetRenderState(D3DRS_STENCILZFAIL, D3DSTENCILOP_KEEP);
-			RGetDevice()->SetRenderState(D3DRS_STENCILFAIL, D3DSTENCILOP_INCR);
-			RGetDevice()->SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_KEEP);
+			RGetDevice()->SetRenderState(RGRS_STENCILENABLE, TRUE);
+			RGetDevice()->SetRenderState(RGRS_STENCILREF, 0);
+			RGetDevice()->SetRenderState(RGRS_STENCILFUNC, RGCMP_NEVER);
+			RGetDevice()->SetRenderState(RGRS_STENCILZFAIL, RGSTENCILOP_KEEP);
+			RGetDevice()->SetRenderState(RGRS_STENCILFAIL, RGSTENCILOP_INCR);
+			RGetDevice()->SetRenderState(RGRS_STENCILPASS, RGSTENCILOP_KEEP);
 			// Turn off color and depth writing. Only interested in the stencil.
-			RGetDevice()->SetRenderState(D3DRS_COLORWRITEENABLE, 0);
-			RGetDevice()->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+			RGetDevice()->SetRenderState(RGRS_COLORWRITEENABLE, 0);
+			RGetDevice()->SetRenderState(RGRS_ZWRITEENABLE, FALSE);
 
 			EdgeMesh.Draw();
 
@@ -817,20 +817,20 @@ void Portal::RenderPortals(const RecursionContext& rc)
 			// Now, draw the game world into the stencil.
 
 			// Turn color and depth writing back on.
-			RGetDevice()->SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
-			RGetDevice()->SetRenderState(D3DRS_COLORWRITEENABLE,
-				D3DCOLORWRITEENABLE_ALPHA | D3DCOLORWRITEENABLE_RED |
-				D3DCOLORWRITEENABLE_GREEN | D3DCOLORWRITEENABLE_BLUE);
+			RGetDevice()->SetRenderState(RGRS_ZWRITEENABLE, TRUE);
+			RGetDevice()->SetRenderState(RGRS_COLORWRITEENABLE,
+				RGCOLORWRITEENABLE_ALPHA | RGCOLORWRITEENABLE_RED |
+				RGCOLORWRITEENABLE_GREEN | RGCOLORWRITEENABLE_BLUE);
 
 			// Enable stencil usage
-			RGetDevice()->SetRenderState(D3DRS_STENCILREF, 1);
-			RGetDevice()->SetRenderState(D3DRS_STENCILFUNC, D3DCMP_LESSEQUAL);
-			RGetDevice()->SetRenderState(D3DRS_STENCILZFAIL, D3DSTENCILOP_KEEP);
-			RGetDevice()->SetRenderState(D3DRS_STENCILFAIL, D3DSTENCILOP_KEEP);
-			RGetDevice()->SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_KEEP);
+			RGetDevice()->SetRenderState(RGRS_STENCILREF, 1);
+			RGetDevice()->SetRenderState(RGRS_STENCILFUNC, RGCMP_LESSEQUAL);
+			RGetDevice()->SetRenderState(RGRS_STENCILZFAIL, RGSTENCILOP_KEEP);
+			RGetDevice()->SetRenderState(RGRS_STENCILFAIL, RGSTENCILOP_KEEP);
+			RGetDevice()->SetRenderState(RGRS_STENCILPASS, RGSTENCILOP_KEEP);
 
 			// World
-			RSetTransform(D3DTS_WORLD, IdentityMatrix());
+			RSetTransform(RGTS_WORLD, IdentityMatrix());
 
 			// View
 			auto pos = rc.Cam.Pos * portalinfo.Transform;
@@ -838,12 +838,12 @@ void Portal::RenderPortals(const RecursionContext& rc)
 			auto up = rc.Cam.Up * portalinfo.Rot;
 
 			auto mView = ViewMatrix(pos, dir, up);
-			RSetTransform(D3DTS_VIEW, mView);
+			RSetTransform(RGTS_VIEW, mView);
 
 			// Projection
 			auto mProjection = MakeObliquelyClippingProjectionMatrix(mView,
 				portalinfo.Other.Pos, portalinfo.Other.Normal);
-			RSetTransform(D3DTS_PROJECTION, mProjection);
+			RSetTransform(RGTS_PROJECTION, mProjection);
 
 			RViewFrustum = Context.Other.Frustum;
 
@@ -857,10 +857,10 @@ void Portal::RenderPortals(const RecursionContext& rc)
 
 			// Clear the stencil buffer since the next portal
 			// will be drawn in a different place.
-			RGetDevice()->Clear(0, nullptr, D3DCLEAR_STENCIL, 0x00000000, 1.0f, 0);
+			RGetDevice()->Clear(0, nullptr, RGCLEAR_STENCIL, 0x00000000, 1.0f, 0);
 
 			// Disable stencil usage.
-			RGetDevice()->SetRenderState(D3DRS_STENCILENABLE, FALSE);
+			RGetDevice()->SetRenderState(RGRS_STENCILENABLE, FALSE);
 		};
 
 		int PortalIndex = 0;
@@ -874,10 +874,10 @@ void Portal::RenderPortals(const RecursionContext& rc)
 
 		RenderPortal(PortalIndex);
 
-		RSetTransform(D3DTS_VIEW, Orig.View);
-		RSetTransform(D3DTS_PROJECTION, Orig.Projection);
+		RSetTransform(RGTS_VIEW, Orig.View);
+		RSetTransform(RGTS_PROJECTION, Orig.Projection);
 
-		RGetDevice()->Clear(0, nullptr, D3DCLEAR_ZBUFFER, 0x00000000, 1.0f, 0);
+		RGetDevice()->Clear(0, nullptr, RGCLEAR_ZBUFFER, 0x00000000, 1.0f, 0);
 
 		RenderPortal(!PortalIndex);
 	}
@@ -887,7 +887,7 @@ void Portal::WriteDepth(const RecursionContext& rc)
 {
 	ContextSaver Orig;
 
-	RGetDevice()->Clear(0, nullptr, D3DCLEAR_ZBUFFER, 0x00000000, 1.0f, 0.0f);
+	RGetDevice()->Clear(0, nullptr, RGCLEAR_ZBUFFER, 0x00000000, 1.0f, 0.0f);
 
 	for (const auto& pair : rc.Portals)
 	{
@@ -900,17 +900,17 @@ void Portal::WriteDepth(const RecursionContext& rc)
 
 			const auto& pi = pc.pi;
 
-			RSetTransform(D3DTS_WORLD, pi.World);
+			RSetTransform(RGTS_WORLD, pi.World);
 
 			RGetDevice()->SetTexture(0, nullptr);
-			RGetDevice()->SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
-			RGetDevice()->SetRenderState(D3DRS_COLORWRITEENABLE, 0);
+			RGetDevice()->SetRenderState(RGRS_ZWRITEENABLE, TRUE);
+			RGetDevice()->SetRenderState(RGRS_COLORWRITEENABLE, 0);
 
 			EdgeMesh.Draw();
 
-			RGetDevice()->SetRenderState(D3DRS_COLORWRITEENABLE,
-				D3DCOLORWRITEENABLE_ALPHA | D3DCOLORWRITEENABLE_RED |
-				D3DCOLORWRITEENABLE_GREEN | D3DCOLORWRITEENABLE_BLUE);
+			RGetDevice()->SetRenderState(RGRS_COLORWRITEENABLE,
+				RGCOLORWRITEENABLE_ALPHA | RGCOLORWRITEENABLE_RED |
+				RGCOLORWRITEENABLE_GREEN | RGCOLORWRITEENABLE_BLUE);
 		}
 
 		for (int i = 0; i < 2; i++)
@@ -1073,15 +1073,15 @@ struct FrustraDrawerType
 
 		for (int PortalIndex = 0; PortalIndex < 2; ++PortalIndex)
 		{
-			RSetTransform(D3DTS_WORLD, IdentityMatrix());
-			RGetDevice()->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
-			RGetDevice()->SetRenderState(D3DRS_LIGHTING, FALSE);
-			RGetDevice()->SetFVF(D3DFVF_XYZ | D3DFVF_DIFFUSE);
-			RGetDevice()->SetRenderState(D3DRS_ZENABLE, TRUE);
-			RGetDevice()->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-			RGetDevice()->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_DIFFUSE);
-			RGetDevice()->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-			RGetDevice()->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
+			RSetTransform(RGTS_WORLD, IdentityMatrix());
+			RGetDevice()->SetRenderState(RGRS_ALPHABLENDENABLE, FALSE);
+			RGetDevice()->SetRenderState(RGRS_LIGHTING, FALSE);
+			RGetDevice()->SetFVF(RGFVF_XYZ | RGFVF_DIFFUSE);
+			RGetDevice()->SetRenderState(RGRS_ZENABLE, TRUE);
+			RGetDevice()->SetTextureStageState(0, RGTSS_COLOROP, RGTOP_SELECTARG1);
+			RGetDevice()->SetTextureStageState(0, RGTSS_COLORARG1, RGTA_DIFFUSE);
+			RGetDevice()->SetTextureStageState(0, RGTSS_ALPHAOP, RGTOP_SELECTARG1);
+			RGetDevice()->SetTextureStageState(0, RGTSS_ALPHAARG1, RGTA_DIFFUSE);
 
 			u32 Color = PortalIndex ? 0xFF0000FF : 0xFFFF0000;
 			auto Draw = [&](const v3& vec)
@@ -1163,7 +1163,7 @@ void Portal::UpdateAndRender(const RecursionContext* PrevContext)
 		{
 			OrigFrustum = RViewFrustum;
 
-			OrigView = RGetTransform(D3DTS_VIEW);
+			OrigView = RGetTransform(RGTS_VIEW);
 
 			auto pos = rc.Cam.Pos;
 			auto dir = rc.Cam.Dir;
@@ -1179,7 +1179,7 @@ void Portal::UpdateAndRender(const RecursionContext* PrevContext)
 
 		if (rc.Depth > 1)
 		{
-			RSetTransform(D3DTS_VIEW, View);
+			RSetTransform(RGTS_VIEW, View);
 		}
 
 		RenderPortals(rc);
@@ -1188,7 +1188,7 @@ void Portal::UpdateAndRender(const RecursionContext* PrevContext)
 
 		if (rc.Depth > 1)
 		{
-			RSetTransform(D3DTS_VIEW, OrigView);
+			RSetTransform(RGTS_VIEW, OrigView);
 
 			RViewFrustum = OrigFrustum;
 		}
@@ -1243,7 +1243,7 @@ void Portal::PreDraw()
 	if (MakeNearProjectionMatrix)
 	{
 		rmatrix mProjection = GetDefaultProjectionMatrix(0.01);
-		RSetTransform(D3DTS_PROJECTION, mProjection);
+		RSetTransform(RGTS_PROJECTION, mProjection);
 		ForceProjection = true;
 	}
 	else
@@ -1251,7 +1251,7 @@ void Portal::PreDraw()
 		if (LookingThroughPortal)
 		{
 			rmatrix mProjection = GetDefaultProjectionMatrix();
-			RSetTransform(D3DTS_PROJECTION, mProjection);
+			RSetTransform(RGTS_PROJECTION, mProjection);
 			ForceProjection = true; // Setting the projection again would reset the frustum
 		}
 		else

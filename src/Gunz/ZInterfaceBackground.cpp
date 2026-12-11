@@ -128,11 +128,11 @@ void ZInterfaceBackground::Draw(void)
 
 	// Set rendering state
 	RSetViewport( 0, 0, RGetScreenWidth(), RGetScreenHeight());
-	RGetDevice()->SetRenderState( D3DRS_CULLMODE  ,D3DCULL_CW);					// from rbs rendering
-	RGetDevice()->SetRenderState( D3DRS_NORMALIZENORMALS , TRUE );
-	RGetDevice()->SetSamplerState( 0, D3DSAMP_MINFILTER , D3DTEXF_LINEAR);		// Texture filtering
-	RGetDevice()->SetSamplerState( 0, D3DSAMP_MAGFILTER , D3DTEXF_LINEAR);
-	RGetDevice()->SetSamplerState( 0, D3DSAMP_MIPFILTER , D3DTEXF_LINEAR);
+	RGetDevice()->SetRenderState( RGRS_CULLMODE  ,RGCULL_CW);					// from rbs rendering
+	RGetDevice()->SetRenderState( RGRS_NORMALIZENORMALS , TRUE );
+	RGetDevice()->SetSamplerState( 0, RGSAMP_MINFILTER , RGTEXF_LINEAR);		// Texture filtering
+	RGetDevice()->SetSamplerState( 0, RGSAMP_MAGFILTER , RGTEXF_LINEAR);
+	RGetDevice()->SetSamplerState( 0, RGSAMP_MIPFILTER , RGTEXF_LINEAR);
 
 	// Set camera position and direction
     rvector vCamPos, vCamDir;
@@ -254,7 +254,7 @@ void ZInterfaceBackground::Draw(void)
 	RSetProjection( PI_FLOAT * 70 / 180, RGetScreenWidth() / (float)RGetScreenHeight(), 10.0f, 15000.0f);
 	SetFogState( fForgDensity-10000.0f, fForgDensity, 0x00000000);
 	m_matWorld = TranslationMatrix({ 0, 0, 0 });
-	RSetTransform( D3DTS_WORLD, m_matWorld);
+	RSetTransform( RGTS_WORLD, m_matWorld);
 
 	// Draw background
 	if ( m_pLogin)
@@ -307,10 +307,10 @@ void ZInterfaceBackground::SetScene( int nSceneNumber)
 
 void ZInterfaceBackground::SetFogState( float fStart, float fEnd, u32 color)
 {
-	RGetDevice()->SetRenderState( D3DRS_FOGENABLE, TRUE);
-	RGetDevice()->SetRenderState( D3DRS_FOGCOLOR, color);
+	RGetDevice()->SetRenderState( RGRS_FOGENABLE, TRUE);
+	RGetDevice()->SetRenderState( RGRS_FOGCOLOR, color);
 
-	RGetDevice()->SetRenderState( D3DRS_FOGTABLEMODE, D3DFOG_LINEAR);
-	RGetDevice()->SetRenderState( D3DRS_FOGSTART, *(DWORD *)(&fStart));
-	RGetDevice()->SetRenderState( D3DRS_FOGEND,   *(DWORD *)(&fEnd));
+	RGetDevice()->SetRenderState( RGRS_FOGTABLEMODE, RGFOG_LINEAR);
+	RGetDevice()->SetRenderState( RGRS_FOGSTART, *(DWORD *)(&fStart));
+	RGetDevice()->SetRenderState( RGRS_FOGEND,   *(DWORD *)(&fEnd));
 }

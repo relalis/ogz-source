@@ -37,7 +37,7 @@ protected:
 	rvector*		mpWind;
 	float			mfBaseMaxPower;
 	rvector			mBaseWind;
-	D3DLIGHT9*		mpLight;
+	RGLight*		mpLight;
 
 	RWindGenerator	mWndGenerator;
 

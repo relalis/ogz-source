@@ -5,7 +5,7 @@
 #define POINTER_64 __ptr64
 
 #include <stdlib.h>
-#include <malloc.h>
+#include <stdlib.h>
 #include <memory.h>
 #include <tchar.h>
 #include <math.h>
@@ -25,11 +25,9 @@
 #include <string>
 #include <algorithm>
 
-// d3d9
-#include "d3d9.h"
-#include "d3dx9math.h"
+// graphics device layer (Vulkan / MoltenVK)
+#include "RGfx.h"
 
-#include "fmod.h"
 
 // cml
 #include "MXml.h"
@@ -98,7 +96,7 @@
 #include "ZItemDesc.h"
 #include "ZPost.h"
 #include "ZSoundEngine.h"
-#include "ZSoundFMod.h"
+#include "ZSoundDevice.h"
 #include "ZCamera.h"
 #include "ZCharacter.h"
 #include "ZActor.h"

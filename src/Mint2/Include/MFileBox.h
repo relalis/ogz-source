@@ -3,7 +3,7 @@
 
 #include "MListBox.h"
 
-#ifdef WIN32
+#ifdef RS_CLIENT
 	#pragma comment(lib, "shlwapi.lib")
 #endif
 

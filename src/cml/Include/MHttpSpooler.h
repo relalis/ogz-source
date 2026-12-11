@@ -106,4 +106,20 @@ public:
 	}
 };
 
+#else
+
+// Clan emblem downloading relies on WinInet and is not available in the UNIX port;
+// the spooler accepts requests and never produces results.
+#include <string>
+
+class MHttpSpooler {
+public:
+	void SetBasePath(const char*) {}
+	const char* GetBasePath() { return ""; }
+	bool Create() { return true; }
+	void Destroy() {}
+	void Post(unsigned int, unsigned int, const std::string&) {}
+	bool Pop(unsigned int*, unsigned int*, std::string*) { return false; }
+};
+
 #endif

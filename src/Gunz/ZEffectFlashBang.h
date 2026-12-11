@@ -23,11 +23,11 @@ protected:
 	RTLVertex	mBuffer[4];
 	//RealSoundEffectPlay* mpRSEffectPlay;
 	int m_iChannel;
-	LPDIRECT3DTEXTURE9	mpBlurTexture;
-	LPDIRECT3DSURFACE9	mpBlurSurface;
-	LPDIRECT3DSURFACE9	mpDepthBuffer;
-	LPDIRECT3DSURFACE9	mpHoldDepthBuffer;
-	LPDIRECT3DSURFACE9	mpHoldBackBuffer;
+	RGTexture*	mpBlurTexture;
+	RGSurface*	mpBlurSurface;
+	RGSurface*	mpDepthBuffer;
+	RGSurface*	mpHoldDepthBuffer;
+	RGSurface*	mpHoldBackBuffer;
 
 	static ZEffectFlashBang		msInstance;
 

@@ -3,6 +3,7 @@
 #include "RGMain.h"
 #include "ZCharacterManager.h"
 #include "ZInput.h"
+#include "ZConfiguration.h"
 #include "Config.h"
 #include "defer.h"
 #include "MClipboard.h"
@@ -38,9 +39,9 @@ enum class FormatSpecifierType {
 struct FormatSpecifier {
 	int nStartPos;
 	FormatSpecifierType ft;
-	D3DCOLOR Color;
+	RGColor Color;
 
-	FormatSpecifier(int nStart, D3DCOLOR c) : nStartPos(nStart), ft(FormatSpecifierType::Color), Color(c) { }
+	FormatSpecifier(int nStart, RGColor c) : nStartPos(nStart), ft(FormatSpecifierType::Color), Color(c) { }
 	FormatSpecifier(int nStart, FormatSpecifierType type) : nStartPos(nStart), ft(type) { }
 };
 
@@ -214,7 +215,7 @@ void ChatMessage::SubstituteFormatSpecifiers()
 				strncpy_safe(ColorString, &Msg[ColorStart], Distance);
 
 				wchar_t* endptr;
-				auto Color = static_cast<D3DCOLOR>(wcstoul(ColorString, &endptr, 16));
+				auto Color = static_cast<RGColor>(wcstoul(ColorString, &endptr, 16));
 				assert(endptr == ColorString + Distance);
 
 				FormatSpecifiers.emplace_back(Pos, Color);
@@ -411,7 +412,7 @@ std::pair<bool, v2i> Chat::GetPos(const ChatMessage &c, u32 Pos)
 	if (Pos > c.Msg.length())
 		return ret;
 
-	D3DRECT Output = GetOutputRect();
+	RGRect Output = GetOutputRect();
 
 	int Limit = (Output.y2 - Output.y1 - 10) / FontHeight;
 
@@ -830,7 +831,7 @@ void Chat::OnUpdate(float TimeDelta){
 	// TODO: Move to OnEvent
 	if (MEvent::IsKeyDown(VK_LBUTTON)) {
 		if (Action == ChatWindowAction::None) {
-			D3DRECT tr = GetTotalRect();
+			RGRect tr = GetTotalRect();
 
 			if (CursorInRange(tr.x1 - nBorderWidth, tr.y1 - nBorderWidth,
 				tr.x1 + nBorderWidth, tr.y2 + nBorderWidth)) {
@@ -986,24 +987,24 @@ void Chat::UpdateNewMessagesAnimation(float TimeDelta)
 	}
 }
 
-D3DRECT Chat::GetOutputRect(){
-	D3DRECT r = { Border.x1, Border.y1, Border.x2, Border.y2 - FontHeight };
+RGRect Chat::GetOutputRect(){
+	RGRect r = { Border.x1, Border.y1, Border.x2, Border.y2 - FontHeight };
 	return r;
 }
 
-D3DRECT Chat::GetInputRect(){
-	D3DRECT r = { Border.x1, Border.y2 - FontHeight, Border.x2, Border.y2 + (InputHeight - 1) * FontHeight };
+RGRect Chat::GetInputRect(){
+	RGRect r = { Border.x1, Border.y2 - FontHeight, Border.x2, Border.y2 + (InputHeight - 1) * FontHeight };
 	return r;
 }
 
-D3DRECT Chat::GetTotalRect(){
-	D3DRECT r = { Border.x1, Border.y1 - 20, Border.x2, Border.y2 };
+RGRect Chat::GetTotalRect(){
+	RGRect r = { Border.x1, Border.y1 - 20, Border.x2, Border.y2 };
 	return r;
 }
 
-// Converts a D3DRECT, which is specified in terms of the coordinates of each corner,
+// Converts a RGRect, which is specified in terms of the coordinates of each corner,
 // to an MRECT, which is specified in terms of the top left coordinate and the extents.
-static MRECT MakeMRECT(const D3DRECT& src)
+static MRECT MakeMRECT(const RGRect& src)
 {
 	return{
 		src.x1,
@@ -1045,7 +1046,7 @@ void Chat::OnDraw(MDrawContext* pDC)
 	}
 }
 
-int Chat::DrawTextWordWrap(MFontR2& Font, const WStringView& Str, const D3DRECT &r, u32 Color)
+int Chat::DrawTextWordWrap(MFontR2& Font, const WStringView& Str, const RGRect &r, u32 Color)
 {
 	int Lines = 1;
 	int StringLength = int(Str.size());
@@ -1075,7 +1076,7 @@ int Chat::DrawTextWordWrap(MFontR2& Font, const WStringView& Str, const D3DRECT 
 	return Lines;
 }
 
-void Chat::DrawTextN(MFontR2& pFont, const WStringView& Str, const D3DRECT &r, u32 Color)
+void Chat::DrawTextN(MFontR2& pFont, const WStringView& Str, const RGRect &r, u32 Color)
 {
 	pFont.m_Font.DrawText(r.x1, r.y1, Str, Color);
 }
@@ -1130,7 +1131,7 @@ void Chat::DrawBackground(MDrawContext* pDC, TimeType Time, int Limit, bool Show
 			if (Lines > 0)
 			{
 				auto&& Output = GetOutputRect();
-				D3DRECT Rect = {
+				RGRect Rect = {
 					Output.x1,
 					Output.y2 - 5 - Lines * FontHeight,
 					Output.x2,
@@ -1311,10 +1312,10 @@ MFontR2& Chat::GetFont(u32 Emphasis)
 	return DefaultFont;
 }
 
-static auto GetDrawLinesRect(const D3DRECT& OutputRect, int LinesDrawn,
+static auto GetDrawLinesRect(const RGRect& OutputRect, int LinesDrawn,
 	v2i PixelOffset, int FontHeight)
 {
-	return D3DRECT{
+	return RGRect{
 		OutputRect.x1 + 5 + PixelOffset.x,
 		OutputRect.y2 - 5 - ((LinesDrawn + 1) * FontHeight) + PixelOffset.y,
 		OutputRect.x2 - 5,
@@ -1469,7 +1470,7 @@ void Chat::DrawFrame(MDrawContext * pDC, TimeType Time)
 {
 	// Draw top of border
 	{
-		D3DRECT Rect = {
+		RGRect Rect = {
 			Border.x1,
 			Border.y1 - 20,
 			Border.x2 + 1,
@@ -1484,7 +1485,7 @@ void Chat::DrawFrame(MDrawContext * pDC, TimeType Time)
 
 	// Draw D button
 	{
-		D3DRECT Rect = {
+		RGRect Rect = {
 			Border.x2 - 15,
 			Border.y1 - 18,
 			Border.x2 - 15 + 12,
@@ -1494,7 +1495,7 @@ void Chat::DrawFrame(MDrawContext * pDC, TimeType Time)
 		DrawTextN(DefaultFont, L"D", Rect, TextColor);
 	}
 
-	D3DRECT Rect = {
+	RGRect Rect = {
 		Border.x1 + 5,
 		Border.y2 - 2 - FontHeight,
 		Border.x2,

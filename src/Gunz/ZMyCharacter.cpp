@@ -2642,7 +2642,7 @@ void ZMyCharacter::OnDelayedWork(ZDELAYEDWORKITEM& Item)
 			ZPostSkill(g_pGame->GetTime(), ZC_SKILL_SPLASHSHOT, GetItems()->GetSelectedWeaponParts());
 		break;
 	case ZDW_RG_SLASH:
-		ZPostRGSlash(m_Position, m_Direction, reinterpret_cast<int>(Item.Data));
+		ZPostRGSlash(m_Position, m_Direction, static_cast<int>(reinterpret_cast<intptr_t>(Item.Data)));
 		break;
 	case ZDW_RG_MASSIVE:
 		Discharged();

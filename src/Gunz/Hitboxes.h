@@ -35,7 +35,7 @@ private:
 	{
 		float x, y, z;
 	};
-	D3DPtr<IDirect3DVertexBuffer9> pVB;
+	RGPtr<RGVertexBuffer> pVB;
 
 	bool Enabled() const;
 };

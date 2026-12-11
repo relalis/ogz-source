@@ -26,7 +26,7 @@ void ZMeshView::DrawTestScene()
 	RSetProjection(PI_FLOAT/4, 1.0f, 1.0f, 1000.0f);
 	RSetCamera(rvector(0.0f, 3.0f, -5.0f), rvector(0.0f, 0.0f, 0.0f), rvector(0.0f, 1.0f, 0.0f));
 
-	RSetTransform(D3DTS_WORLD, GetIdentityMatrix());
+	RSetTransform(RGTS_WORLD, GetIdentityMatrix());
 
 	WorldSpaceColorVertex g_Vertices[] =
     {
@@ -36,16 +36,16 @@ void ZMeshView::DrawTestScene()
     };
 
 	RGetDevice()->SetFVF(WorldSpaceColorFVF);
-    RGetDevice()->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 1, g_Vertices, sizeof(WorldSpaceColorVertex));
+    RGetDevice()->DrawPrimitiveUP(RGPT_TRIANGLELIST, 1, g_Vertices, sizeof(WorldSpaceColorVertex));
 }
 
 void ZMeshView::SetLight(rvector LPos)
 {
-	D3DLIGHT9 light;
+	RGLight light;
 
-	ZeroMemory( &light, sizeof(D3DLIGHT9) );
+	ZeroMemory( &light, sizeof(RGLight) );
 
-	light.Type = D3DLIGHT_POINT;
+	light.Type = RGLIGHT_POINT;
 
 	light.Attenuation0 = 0.f;
 	light.Attenuation1 = 0.005f;
@@ -104,44 +104,44 @@ void ZMeshView::OnDraw(MDrawContext* pDC)
 	m_pTVisualMesh.GetVMesh(false)->SetVisibility((float)pDC->GetOpacity()/255.f);
 
 	// From character drawing in zgame.cpp
-	RGetDevice()->SetRenderState(D3DRS_ALPHABLENDENABLE, false );
-	RGetDevice()->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
-	RGetDevice()->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ZERO);
-	RGetDevice()->SetRenderState(D3DRS_ZWRITEENABLE, true );
+	RGetDevice()->SetRenderState(RGRS_ALPHABLENDENABLE, false );
+	RGetDevice()->SetRenderState(RGRS_SRCBLEND, RGBLEND_ONE);
+	RGetDevice()->SetRenderState(RGRS_DESTBLEND, RGBLEND_ZERO);
+	RGetDevice()->SetRenderState(RGRS_ZWRITEENABLE, true );
 
-	LPDIRECT3DDEVICE9 pd3dDevice=RGetDevice();
+	RGDevice* pd3dDevice=RGetDevice();
 	pd3dDevice->SetTexture(0,NULL);
 	pd3dDevice->SetTexture(1,NULL);
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE );
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_SELECTARG2 );
-	pd3dDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE );
-	pd3dDevice->SetTextureStageState( 1, D3DTSS_COLOROP,   D3DTOP_DISABLE );
-	pd3dDevice->SetTextureStageState( 1, D3DTSS_ALPHAOP,   D3DTOP_DISABLE );
-	pd3dDevice->SetFVF(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1 );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_TEXTURE );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_COLORARG2, RGTA_DIFFUSE);
+	pd3dDevice->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_MODULATE );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_ALPHAOP,   RGTOP_SELECTARG2 );
+	pd3dDevice->SetTextureStageState( 0, RGTSS_ALPHAARG2, RGTA_DIFFUSE );
+	pd3dDevice->SetTextureStageState( 1, RGTSS_COLOROP,   RGTOP_DISABLE );
+	pd3dDevice->SetTextureStageState( 1, RGTSS_ALPHAOP,   RGTOP_DISABLE );
+	pd3dDevice->SetFVF(RGFVF_XYZ | RGFVF_NORMAL | RGFVF_TEX1 );
 
-	RGetDevice()->SetRenderState(D3DRS_CULLMODE  ,D3DCULL_NONE);
+	RGetDevice()->SetRenderState(RGRS_CULLMODE  ,RGCULL_NONE);
 
-	RGetDevice()->SetSamplerState( 0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR );
-	RGetDevice()->SetSamplerState( 0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR );
-	RGetDevice()->SetSamplerState( 0, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR );
+	RGetDevice()->SetSamplerState( 0, RGSAMP_MINFILTER, RGTEXF_LINEAR );
+	RGetDevice()->SetSamplerState( 0, RGSAMP_MAGFILTER, RGTEXF_LINEAR );
+	RGetDevice()->SetSamplerState( 0, RGSAMP_MIPFILTER, RGTEXF_LINEAR );
 
 	// Light
- 	RGetDevice()->SetRenderState( D3DRS_AMBIENT, 0x00cccccc );
+ 	RGetDevice()->SetRenderState( RGRS_AMBIENT, 0x00cccccc );
 	
 	RGetShaderMgr()->setAmbient( 0x00ccccccc );
 
 	// Z Buffer
-	RGetDevice()->Clear(0, NULL, D3DCLEAR_ZBUFFER, 0, 1, 0);
-	RGetDevice()->SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+	RGetDevice()->Clear(0, NULL, RGCLEAR_ZBUFFER, 0, 1, 0);
+	RGetDevice()->SetRenderState(RGRS_ZWRITEENABLE, TRUE);
 	RSetWBuffer(true);
-	RGetDevice()->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+	RGetDevice()->SetRenderState(RGRS_ZFUNC, RGCMP_LESSEQUAL);
 
-	RSetTransform(D3DTS_VIEW, ViewMatrix(m_Eye, Normalized(m_At - m_Eye), m_Up));
+	RSetTransform(RGTS_VIEW, ViewMatrix(m_Eye, Normalized(m_At - m_Eye), m_Up));
 
 	auto Proj = PerspectiveProjectionMatrix(r.w / float(r.h > 0 ? r.h : 1), PI_FLOAT / 4, 10, 1000);
-	RSetTransform(D3DTS_PROJECTION, Proj);
+	RSetTransform(RGTS_PROJECTION, Proj);
 
 	SetLight( rvector(50.f,200.f,-100.f) );
 

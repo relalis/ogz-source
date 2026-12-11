@@ -31,7 +31,7 @@ protected:
 	rvector	m_Velocity;
 
 public:
-	ZEffectLightFragment2(LPDIRECT3DTEXTURE9 pEffectBillboardTexture,
+	ZEffectLightFragment2(RGTexture* pEffectBillboardTexture,
 		const rvector& Pos, const rvector& Velocity);
 
 	virtual bool Draw(u64 nTime) override;

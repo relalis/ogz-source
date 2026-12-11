@@ -6,6 +6,7 @@
 #include <algorithm>
 #include "MSocket.h"
 #include "MSync.h"
+#include <atomic>
 #include "MThread.h"
 #include "MPacket.h"
 #include "MCommand.h"
@@ -70,6 +71,7 @@ protected:
 
 	MSignalEvent			m_SendEvent;
 	MSignalEvent			m_KillEvent;
+	std::atomic<bool>		m_bKillRequested{ false };
 	MCriticalSection		m_csSendLock;
 	bool					m_bActive{};
 
@@ -83,6 +85,8 @@ class MClientSocketThread : public MTCPSocketThread
 {
 public:
 	MClientSocketThread(MClientSocket* Socket) : m_pTCPSocket{ Socket } {}
+	// MThread's destructor cannot signal our kill event (virtual dispatch is gone by then) and would join forever.
+	~MClientSocketThread() { if (Thread.joinable()) Destroy(); }
 
 	bool PushSend(char* pPacket, u32 dwPacketSize);
 

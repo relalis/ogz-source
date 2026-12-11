@@ -11,7 +11,6 @@ target_include_directories(Locator PRIVATE
 	../SafeUDP/Include
 	../MCountryFilter/Include
 	${LIBSQLITE3_INCLUDE_DIR}
-	../sdk/dx9/include
 	../sdk)
 
 target_link_libraries(Locator PUBLIC

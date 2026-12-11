@@ -6,8 +6,18 @@
 
 TaskManager::TaskManager()
 {
-	thr = std::thread([this](){ while (true) ThreadLoop(); });
-	thr.detach();
+	thr = std::thread([this](){ while (ThreadLoop()); });
+}
+
+TaskManager::~TaskManager()
+{
+	{
+		std::lock_guard<std::mutex> lock(QueueMutex[0]);
+		Quit = true;
+	}
+	cv.notify_all();
+	if (thr.joinable())
+		thr.join();
 }
 
 void TaskManager::Update(float Elapsed)
@@ -21,10 +31,12 @@ void TaskManager::Update(float Elapsed)
 	}
 }
 
-void TaskManager::ThreadLoop()
+bool TaskManager::ThreadLoop()
 {
 	std::unique_lock<std::mutex> lock(QueueMutex[0]);
-	cv.wait(lock, [this]() { return Notified; });
+	cv.wait(lock, [this]() { return Notified || Quit; });
+	if (Quit)
+		return false;
 
 	while (Tasks.size())
 	{
@@ -33,6 +45,7 @@ void TaskManager::ThreadLoop()
 	}
 
 	Notified = false;
+	return true;
 }
 
 #ifdef _DEBUG
@@ -50,9 +63,15 @@ bool MeshManager::LoadParts(std::vector<unsigned char>& File)
 
 	rapidxml::xml_document<> parts;
 
+	if (File.empty())
+		return false;
+	// rapidxml looks at the byte after the last one; keep a terminator there instead of reading past the allocation.
+	File.push_back(0);
+	const auto Size = File.size() - 1;
+
 	try
 	{
-		parts.parse<rapidxml::parse_non_destructive>(reinterpret_cast<char*>(&File[0]), File.size());
+		parts.parse<rapidxml::parse_non_destructive>(reinterpret_cast<char*>(&File[0]), Size);
 	}
 	catch (rapidxml::parse_error &e)
 	{

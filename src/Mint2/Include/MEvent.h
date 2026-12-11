@@ -2,7 +2,7 @@
 
 #include "MTypes.h"
 
-#ifdef WIN32
+#ifdef RS_CLIENT
 #pragma comment(lib, "imm32.lib")
 #endif
 
@@ -70,7 +70,7 @@ public:
 
 	static MPOINT GetMousePos();
 
-	static void MEvent::ForceSetIME(u32 fdwConversion, u32 fdwSentence);
+	static void ForceSetIME(u32 fdwConversion, u32 fdwSentence);
 
 	static void SetIMESupport( bool bSupport)		{ bIMESupport = bSupport; }
 	static bool GetIMESupport()						{ return bIMESupport;}
@@ -78,5 +78,5 @@ public:
 #define EVENT_NOT_PROCESSED			0x00
 #define EVENT_PROCESSED				0x01
 #define EVENT_MINT_TRANSLATED		0x02
-	int TranslateEvent(struct HWND__* hwnd, u32 message, u32 wparam, u32 lparam);
+	int TranslateEvent(HWND hwnd, u32 message, u32 wparam, u32 lparam);
 };

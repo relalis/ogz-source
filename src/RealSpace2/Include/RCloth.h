@@ -90,8 +90,8 @@ protected:
 	int			m_nNumVertices;
 	RVertex*	m_pVertices;
 
-	LPDIRECT3DVERTEXBUFFER9 m_pVertexBuffer;
-	LPDIRECT3DINDEXBUFFER9	m_pIndexBuffer;
+	RGVertexBuffer* m_pVertexBuffer;
+	RGIndexBuffer*	m_pIndexBuffer;
 };
 
 // 시간에 따라 바람을 만들어 주는 바람 생성기

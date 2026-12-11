@@ -10,7 +10,7 @@
 #include "Physics.h"
 #include "FileInfo.h"
 #include "ZApplication.h"
-#include "ZSoundFMod.h"
+#include "ZSoundDevice.h"
 #include "MMath.h"
 #include "ZInitialLoading.h"
 #include "RBspObject.h"
@@ -280,7 +280,6 @@ int ZSoundEngine::PlaySound(const char* szSoundName, float* pos, float* vel, int
 	return RealSound2::PlaySound(key, pos, vel, nPriority);
 }
 
-#include "fmod.h"
 
 void ZSoundEngine::OnUpdate()
 {
@@ -320,13 +319,13 @@ void ZSoundEngine::OnUpdate()
 		for (ZPlayingChannels::iterator itor=g_Channels.begin(); itor != g_Channels.end(); )
 		{
 			int nChannel = (*itor);
-			if (FSOUND_IsPlaying(nChannel) == FALSE)
+			if (ZGetSoundDevice()->IsPlaying(nChannel) == false)
 			{
 				itor = g_Channels.erase(itor);
 			}
 			else
 			{
-				FSOUND_3D_SetAttributes(nChannel, pos, vel);
+				ZGetSoundDevice()->Set3DAttributes(nChannel, pos, vel);
 				++itor;
 			}
 		}
@@ -433,7 +432,7 @@ void ZSoundEngine::PlaySEHitBody(float x, float y, float z)
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 #else // _BIRDSOUND
 
-FSOUND_SAMPLE* ZSoundEngine::GetFS( const char* szName, bool bHero )
+ZSoundSample* ZSoundEngine::GetFS( const char* szName, bool bHero )
 {
 	SoundSource* pSS = GetSoundSource( szName, bHero );	
 	if(pSS != NULL ) return pSS->pFS;
@@ -503,20 +502,20 @@ ZSoundEngine::~ZSoundEngine()
 void ZSoundEngine::SetEffectVolume(float fVolume)
 {
 	m_fEffectVolume=fVolume;
-	ZGetSoundFMod()->SetVolume( m_fEffectVolume * 255 );
+	ZGetSoundDevice()->SetVolume( m_fEffectVolume * 255 );
 }
 
 void ZSoundEngine::SetEffectVolume( int iChnnel, float fVolume )
 {
-	ZGetSoundFMod()->SetVolume( iChnnel, (int)(fVolume * 255) );
+	ZGetSoundDevice()->SetVolume( iChnnel, (int)(fVolume * 255) );
 }
 
 bool ZSoundEngine::Create(HWND hwnd, bool bHWMixing, ZLoadingProgress *pLoadingProgress )
 {
-	m_bSoundEnable = ZGetSoundFMod()->Create( hwnd, FSOUND_OUTPUT_DSOUND, 44100, bHWMixing?16:1024, bHWMixing?16:0, bHWMixing?16:32, 0 );
+	m_bSoundEnable = ZGetSoundDevice()->Create( hwnd, 44100, 32 );
 	if(!m_bSoundEnable && bHWMixing)
 	{
-		m_bSoundEnable = ZGetSoundFMod()->Create( hwnd, FSOUND_OUTPUT_DSOUND, 44100, 0, 0, 32, 0 ); // try software mode
+		m_bSoundEnable = ZGetSoundDevice()->Create( hwnd, 44100, 32 ); // try software mode
 		if( !m_bSoundEnable )
 		{
 			mlog("Fail to Create Sound Engine..\n");
@@ -536,16 +535,16 @@ bool ZSoundEngine::Create(HWND hwnd, bool bHWMixing, ZLoadingProgress *pLoadingP
 		mlog("fail to load sound effect\n");
 	}
 
-	ZGetSoundFMod()->SetRollFactor(3.f);
-	ZGetSoundFMod()->SetDistanceFactor(100.f);
-	ZGetSoundFMod()->SetDopplerFactor(1.f);	
+	ZGetSoundDevice()->SetRollFactor(3.f);
+	ZGetSoundDevice()->SetDistanceFactor(100.f);
+	ZGetSoundDevice()->SetDopplerFactor(1.f);	
 
-	ZGetSoundFMod()->SetMusicEndCallback(MusicEndCallback, this);
+	ZGetSoundDevice()->SetMusicEndCallback(MusicEndCallback, this);
 
 	SetEffectVolume(m_fEffectVolume);
 	SetMusicVolume(m_fMusicVolume);
-	ZGetSoundFMod()->SetMute( Z_AUDIO_EFFECT_MUTE );
-	ZGetSoundFMod()->SetMusicMute( Z_AUDIO_BGM_MUTE );
+	ZGetSoundDevice()->SetMute( Z_AUDIO_EFFECT_MUTE );
+	ZGetSoundDevice()->SetMusicMute( Z_AUDIO_BGM_MUTE );
 
 	SetFramePerSecond( DEFAULT_SOUND_FRAME );
 	SetInverseSound( Z_AUDIO_INVERSE );
@@ -594,7 +593,7 @@ void ZSoundEngine::Destroy()
 	{
 		SoundSource* pSS = iter->second;
 		if( pSS != NULL && pSS->pFS != NULL )
-			FSOUND_Sample_Free(pSS->pFS);
+			ZGetSoundDevice()->Free(pSS->pFS);
 		SAFE_DELETE(pSS);
 	}
 	m_SoundEffectSource.clear();
@@ -603,7 +602,7 @@ void ZSoundEngine::Destroy()
 	{
 		SoundSource* pSS = iter->second;
 		if( pSS != NULL && pSS->pFS != NULL )
-			FSOUND_Sample_Free(pSS->pFS);
+			ZGetSoundDevice()->Free(pSS->pFS);
 		SAFE_DELETE(pSS);
 	}
 	m_SoundEffectSource2D.clear();
@@ -614,7 +613,7 @@ void ZSoundEngine::Destroy()
 	CloseMusic();
 
 	mlog("ZSoundEngine::Destroy() : Close FMod\n");
-	ZGetSoundFMod()->Close();
+	ZGetSoundDevice()->Close();
 }
 
 bool ZSoundEngine::SetSamplingBits( bool b8Bits )
@@ -641,7 +640,7 @@ bool ZSoundEngine::OpenMusic(const char* szFileName, MZFileSystem* pfs)
 
 	int len = mzf.GetLength();
 
-	return ZGetSoundFMod()->OpenStream( m_pMusicBuffer, len );
+	return ZGetSoundDevice()->OpenStream( m_pMusicBuffer, len );
 }
 
 void ZSoundEngine::CloseMusic()
@@ -651,7 +650,7 @@ void ZSoundEngine::CloseMusic()
 	if (m_szOpenedMusicName[0] == 0) return;
 	m_szOpenedMusicName[0] = 0;
 
-	ZGetSoundFMod()->CloseMusic();
+	ZGetSoundDevice()->CloseMusic();
     
 	if (m_pMusicBuffer) 
 	{
@@ -664,7 +663,7 @@ void ZSoundEngine::SetMusicVolume(float fVolume)
 	if( !m_bSoundEnable ) return;
 
 	m_fMusicVolume = fVolume;
-	ZGetSoundFMod()->SetMusicVolume( fVolume * 255 );
+	ZGetSoundDevice()->SetMusicVolume( fVolume * 255 );
 }
 
 float ZSoundEngine::GetMusicVolume( void)
@@ -689,11 +688,11 @@ void ZSoundEngine::PlayMusic(bool bLoop)
 	if (m_bBattleMusic)
 	{
 		// 전투중에는 배경음악이 루핑되지 않고 다음노래로 넘어간다.
-		ZGetSoundFMod()->PlayMusic( false );
+		ZGetSoundDevice()->PlayMusic( false );
 	}
 	else
 	{
-		ZGetSoundFMod()->PlayMusic( bLoop );
+		ZGetSoundDevice()->PlayMusic( bLoop );
 	}
 
 
@@ -704,7 +703,7 @@ void ZSoundEngine::PlayMusic(bool bLoop)
 void ZSoundEngine::StopMusic()
 {
 	if( !m_bSoundEnable ) return;
-	ZGetSoundFMod()->StopMusic();
+	ZGetSoundDevice()->StopMusic();
 }
 
 
@@ -765,7 +764,7 @@ void ZSoundEngine::PlaySEHitObject( float x, float y, float z, RBSPPICKINFO& inf
 	if( !m_bSoundEnable )	return;
 
 	static const char* base_snd_name	= "fx_bullethit_mt_";
-	FSOUND_SAMPLE* pFS = NULL;
+	ZSoundSample* pFS = NULL;
 	static char	buffer[256];
 
 	if( info_.pNode==NULL ) {
@@ -836,7 +835,7 @@ bool ZSoundEngine::isPlayAbleMtrl(char* name)
 	int len = (int)strlen(name);
 
 	SESMAP::iterator node;
-	FSOUND_SAMPLE* pFS = NULL;
+	ZSoundSample* pFS = NULL;
 	char filename[256];
 
 	for(node = m_SoundEffectSource.begin(); node != m_SoundEffectSource.end(); ++node) 
@@ -890,11 +889,11 @@ int ZSoundEngine::PlaySound(const char* Name, const rvector& pos, bool bHero, bo
 	}
 
 	//Play
-	FSOUND_SAMPLE* pFS = pSS->pFS;
+	ZSoundSample* pFS = pSS->pFS;
 	if(pFS == NULL)
 	{
 #ifdef _SOUND_LOG
-		mlog("FSOUND_SAMPLE is Null for Sound Source[%s]\n", Name);
+		mlog("ZSoundSample is Null for Sound Source[%s]\n", Name);
 #endif
 		return 0;
 	}
@@ -938,11 +937,11 @@ void ZSoundEngine::PlaySoundElseDefault(const char* Name, const char* NameDefaul
 		return;
 	}
 
-	FSOUND_SAMPLE* pFS = pSS->pFS;
+	ZSoundSample* pFS = pSS->pFS;
 	if(pFS == NULL)
 	{
 #ifdef _SOUND_LOG
-		mlog("FSOUND_SAMPLE is Null for Sound Source[%s]\n", Name);
+		mlog("ZSoundSample is Null for Sound Source[%s]\n", Name);
 #endif
 		return;
 	}
@@ -974,11 +973,11 @@ int ZSoundEngine::PlaySound( const char* Name, bool bLoop, DWORD dwDelay )
 		return 0;
 	}
 
-	FSOUND_SAMPLE* pFS = pSS->pFS;
+	ZSoundSample* pFS = pSS->pFS;
 	if(pFS == NULL)
 	{
 #ifdef _SOUND_LOG
-		mlog("FSOUND_SAMPLE is Null for Sound Source[%s]\n", Name);
+		mlog("ZSoundSample is Null for Sound Source[%s]\n", Name);
 #endif
 		return 0;
 	}
@@ -1028,13 +1027,13 @@ void ZSoundEngine::Run(void)
 		
 		MBeginProfile(1004, "ZSoundEngine::Run : SetListener");
 		if(m_bInverse)
-			ZGetSoundFMod()->SetListener( &Pos, NULL, -Orientation.x, -Orientation.y, Orientation.z, 0, 0, 1 );
+			ZGetSoundDevice()->SetListener( &Pos, NULL, -Orientation.x, -Orientation.y, Orientation.z, 0, 0, 1 );
 		else
-			ZGetSoundFMod()->SetListener( &Pos, NULL, Orientation.x, Orientation.y, Orientation.z, 0, 0, 1 );
+			ZGetSoundDevice()->SetListener( &Pos, NULL, Orientation.x, Orientation.y, Orientation.z, 0, 0, 1 );
 	
 		MEndProfile(1004);
 		MBeginProfile(33, "ZSoundEngine::Run : Update");
-		ZGetSoundFMod()->Update();
+		ZGetSoundDevice()->Update();
 		MEndProfile(33);
 	}
 	MEndProfile(ZSoundEngineRun);
@@ -1117,71 +1116,32 @@ bool ZSoundEngine::LoadResource( char* pFileName_ ,ZLoadingProgress *pLoading )
 
 		chr.GetAttribute( &iType, "type", 0 );
 
-		FSOUND_SAMPLE* pFS = NULL;
-		FSOUND_SAMPLE* pFS2 = NULL;
-
-		int flag = FSOUND_SIGNED|FSOUND_MONO;
-		
-		flag |= FSOUND_16BITS;
+		ZSoundSample* pFS = NULL;
+		ZSoundSample* pFS2 = NULL;
 
 		switch( iType ) 
 		{
 		case 0:
-			
-			if(m_bHWMixing)
-				flag |= FSOUND_HW3D;
-			pFS = ZGetSoundFMod()->LoadWave( szSoundFileName, flag );
-			
+			pFS = ZGetSoundDevice()->LoadWave( szSoundFileName, ZSND_3D );
 			break;
-		
 		case 1:
-			
-			if(m_bHWMixing)
-				flag |= FSOUND_HW2D; 
-			else flag |= FSOUND_2D;			
-			pFS = ZGetSoundFMod()->LoadWave( szSoundFileName, flag );
-			
+			pFS = ZGetSoundDevice()->LoadWave( szSoundFileName, ZSND_2D );
 			break;
-		
 		case 2:
-						
-			if(m_bHWMixing) 
-				flag |= FSOUND_HW3D;
-			pFS = ZGetSoundFMod()->LoadWave( szSoundFileName, flag );
-			
-			if(m_bHWMixing) 
-			{
-				flag &= ~FSOUND_HW3D;
-				flag |= FSOUND_HW2D; 
-			}
-			else flag |= FSOUND_2D;		
-			pFS2 = ZGetSoundFMod()->LoadWave( szSoundFileName, flag );
-			
+			pFS = ZGetSoundDevice()->LoadWave( szSoundFileName, ZSND_3D );
+			pFS2 = ZGetSoundDevice()->LoadWave( szSoundFileName, ZSND_2D );
 			break;
-		
 		case 3:
-
-			flag &= ~FSOUND_MONO;
-			flag |= FSOUND_STEREO;
-			
-			if(m_bHWMixing) flag |= FSOUND_HW2D;
-			else flag |= FSOUND_2D;
-			
-			pFS2 = ZGetSoundFMod()->LoadWave( szSoundFileName, flag );
-			
+			pFS2 = ZGetSoundDevice()->LoadWave( szSoundFileName, ZSND_2D );
 			break;
-		
 		case 4:
-
-  			pFS2 = ZGetSoundFMod()->LoadWave( szSoundFileName, FSOUND_LOOP_NORMAL|FSOUND_NORMAL|FSOUND_2D );
+			pFS2 = ZGetSoundDevice()->LoadWave( szSoundFileName, ZSND_LOOP|ZSND_2D );
 			break;
-
 		case 5:
-			pFS2 = ZGetSoundFMod()->LoadWave( szSoundFileName, FSOUND_LOOP_NORMAL|FSOUND_SIGNED|FSOUND_STEREO|FSOUND_16BITS|FSOUND_2D );
+			pFS2 = ZGetSoundDevice()->LoadWave( szSoundFileName, ZSND_LOOP|ZSND_2D );
 			break;
-
 		case 6:
-			pFS = ZGetSoundFMod()->LoadWave( szSoundFileName, FSOUND_LOOP_NORMAL|FSOUND_NORMAL );
+			pFS = ZGetSoundDevice()->LoadWave( szSoundFileName, ZSND_LOOP|ZSND_3D );
 			break;
 		}
 
@@ -1196,7 +1156,7 @@ bool ZSoundEngine::LoadResource( char* pFileName_ ,ZLoadingProgress *pLoading )
 			pSS = new SoundSource;
 			pSS->pFS = pFS;
 			pSS->fMaxDistance = max;
-			ZGetSoundFMod()->SetMinMaxDistance( pFS, min, 1000000000.0f );
+			ZGetSoundDevice()->SetMinMaxDistance( pFS, min, 1000000000.0f );
 			
 #ifdef _DEBUG
 			_ASSERT(m_SoundEffectSource.find(szSoundName)==m_SoundEffectSource.end());
@@ -1225,12 +1185,12 @@ bool ZSoundEngine::LoadResource( char* pFileName_ ,ZLoadingProgress *pLoading )
 
 int ZSoundEngine::GetEnumDeviceCount()
 {
-	return ZGetSoundFMod()->GetNumDriver();
+	return ZGetSoundDevice()->GetNumDriver();
 }
 
 const char* ZSoundEngine::GetDeviceDescription( int index )
 {
-	return ZGetSoundFMod()->GetDriverName( index );
+	return ZGetSoundDevice()->GetDriverName( index );
 }
 
 void ZSoundEngine::SetMusicMute( bool b )
@@ -1241,14 +1201,14 @@ void ZSoundEngine::SetMusicMute( bool b )
 
 	if( !m_bSoundEnable ) return;
 
-	ZGetSoundFMod()->SetMusicMute( b );
+	ZGetSoundDevice()->SetMusicMute( b );
 	if( !b )	SetMusicVolume( m_fMusicVolume );
 }
 
-int ZSoundEngine::PlaySE(FSOUND_SAMPLE* pFS, const rvector& pos, int Priority, bool bPlayer, bool bLoop)
+int ZSoundEngine::PlaySE(ZSoundSample* pFS, const rvector& pos, int Priority, bool bPlayer, bool bLoop)
 {
 	if(!m_bSoundEnable||m_bEffectMute||pFS==NULL) return -1;
-	return ZGetSoundFMod()->Play(pFS, &pos, NULL, m_fEffectVolume*255,Priority,bPlayer,bLoop);
+	return ZGetSoundDevice()->Play(pFS, &pos, NULL, m_fEffectVolume*255,Priority,bPlayer,bLoop);
 }
 
 void ZSoundEngine::StopLoopSound()
@@ -1259,7 +1219,7 @@ void ZSoundEngine::StopLoopSound()
 void ZSoundEngine::StopSound( int iChannel )
 {
 	if(!m_bSoundEnable) return;
-	ZGetSoundFMod()->StopSound( iChannel );
+	ZGetSoundDevice()->StopSound( iChannel );
 }
 
 void ZSoundEngine::SetEffectMute( bool b )
@@ -1272,7 +1232,7 @@ void ZSoundEngine::Set3DSoundUpdate(bool b)
 	m_b3DSoundUpdate = b; 
 	if( !b )
 	{
-		ZGetSoundFMod()->StopSound();
+		ZGetSoundDevice()->StopSound();
 	}
 }
 
@@ -1318,7 +1278,7 @@ void ZSoundEngine::SetAmbientSoundBox( char* Name, rvector& pos1, rvector& pos2,
 	{
 		auto vec = rvector(AS.dx, AS.dy, AS.dz);
 		float length = Magnitude(vec);
-		FSOUND_Sample_SetMinMaxDistance( AS.pSS->pFS, length * 0.1f, length );
+		ZGetSoundDevice()->SetMinMaxDistance( AS.pSS->pFS, length * 0.1f, length );
 	}
 }
 
@@ -1338,7 +1298,7 @@ void ZSoundEngine::SetAmbientSoundSphere( char* Name, rvector& pos, float radius
 	AS.radius = radius;
 	AS.center = pos;
 	m_AmbientSoundList.push_back(AS);
-	if(!b2d) FSOUND_Sample_SetMinMaxDistance( AS.pSS->pFS, radius * 0.1f, radius );
+	if(!b2d) ZGetSoundDevice()->SetMinMaxDistance( AS.pSS->pFS, radius * 0.1f, radius );
 }
 
 void ZSoundEngine::ClearAmbientSound()
@@ -1349,7 +1309,7 @@ void ZSoundEngine::ClearAmbientSound()
 		
 		if(AS->iChannel != -1) 
 		{
-			ZGetSoundFMod()->StopSound(AS->iChannel);
+			ZGetSoundDevice()->StopSound(AS->iChannel);
 			SetEffectVolume( AS->iChannel, m_fEffectVolume );
 			AS->iChannel = -1;
 		}
@@ -1456,11 +1416,10 @@ void ZSoundEngine::SetVolumeControlwithDuration( float fStartPercent, float fEnd
 
 bool ZSoundEngine::LoadNPCResource(MQUEST_NPC nNPC, ZLoadingProgress* pLoading)
 {
-	FSOUND_SAMPLE* pFS = NULL;
-	FSOUND_SAMPLE* pFS2 = NULL;
+	ZSoundSample* pFS = NULL;
+	ZSoundSample* pFS2 = NULL;
 
-	int flag = FSOUND_SIGNED|FSOUND_MONO | FSOUND_16BITS;
-	if (m_bHWMixing) flag |= FSOUND_HW3D;
+	const int flag = ZSND_3D;
 
 	for (int i = 0; i < NPC_SOUND_END; i++)
 	{
@@ -1474,7 +1433,7 @@ bool ZSoundEngine::LoadNPCResource(MQUEST_NPC nNPC, ZLoadingProgress* pLoading)
 		strcat_safe(szSoundFileName, pNPCInfo->szSoundName[i] );
 		strcat_safe(szSoundFileName, ".wav" );
 
-		pFS = ZGetSoundFMod()->LoadWave( szSoundFileName, flag );
+		pFS = ZGetSoundDevice()->LoadWave( szSoundFileName, flag );
 
 		if( pFS != NULL )
 		{			
@@ -1484,7 +1443,7 @@ bool ZSoundEngine::LoadNPCResource(MQUEST_NPC nNPC, ZLoadingProgress* pLoading)
 			SoundSource* pSS = new SoundSource;
 			pSS->pFS = pFS;
 			pSS->fMaxDistance = max;
-			ZGetSoundFMod()->SetMinMaxDistance( pFS, min, 1000000000.0f );
+			ZGetSoundDevice()->SetMinMaxDistance( pFS, min, 1000000000.0f );
 			
 			m_SoundEffectSource.insert(SESMAP::value_type(szSoundFileName, pSS ));
 		}
@@ -1518,11 +1477,11 @@ void ZSoundEngine::PlayNPCSound(MQUEST_NPC nNPC, MQUEST_NPC_SOUND nSound, rvecto
 		{
 			if (bMyKill)
 			{
-				ZGetSoundFMod()->SetMinMaxDistance(nChannel, 3500.0f, ZDEF_MAXDISTANCE);
+				ZGetSoundDevice()->SetMinMaxDistance(nChannel, 3500.0f, ZDEF_MAXDISTANCE);
 			}
 			else
 			{
-				ZGetSoundFMod()->SetMinMaxDistance(nChannel, 500.0f, ZDEF_MAXDISTANCE);
+				ZGetSoundDevice()->SetMinMaxDistance(nChannel, 500.0f, ZDEF_MAXDISTANCE);
 			}
 		}
 	}

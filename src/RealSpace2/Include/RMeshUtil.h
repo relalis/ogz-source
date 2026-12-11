@@ -6,8 +6,8 @@
 #include "RTypes.h"
 #include "RMath.h"
 #include "GlobalTypes.h"
-#ifdef _WIN32
-#include <d3d9.h>
+#ifdef RS_CLIENT
+#include "RGfx.h"
 #endif
 
 #define DEL(p)  { if(p) { delete (p);   (p)=NULL; } }
@@ -284,10 +284,10 @@ struct RBlendVertex
 	float tu, tv;	
 };
 
-#define RTLVertexType		(D3DFVF_XYZRHW|D3DFVF_DIFFUSE|D3DFVF_TEX1)
-#define RLVertexType		(D3DFVF_XYZ   |D3DFVF_DIFFUSE|D3DFVF_TEX1)
-#define RVertexType			(D3DFVF_XYZ   |D3DFVF_NORMAL |D3DFVF_TEX1)
-#define RBLENDVERTEXTYPE	( D3DFVF_XYZB2 | D3DFVF_XYZ | D3DFVF_DIFFUSE  | D3DFVF_TEX1 | D3DFVF_NORMAL )
+#define RTLVertexType		(RGFVF_XYZRHW|RGFVF_DIFFUSE|RGFVF_TEX1)
+#define RLVertexType		(RGFVF_XYZ   |RGFVF_DIFFUSE|RGFVF_TEX1)
+#define RVertexType			(RGFVF_XYZ   |RGFVF_NORMAL |RGFVF_TEX1)
+#define RBLENDVERTEXTYPE	( RGFVF_XYZB2 | RGFVF_XYZ | RGFVF_DIFFUSE  | RGFVF_TEX1 | RGFVF_NORMAL )
 
 class RPosKey : public rvector {
 public:
@@ -357,7 +357,7 @@ struct RPhysiqueInfo {
 #define USE_VERTEX_SW 1
 #define USE_VERTEX_HW 1<<1
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 class RIndexBuffer final {
 public:
 	RIndexBuffer();
@@ -367,7 +367,7 @@ public:
 	void Unlock();
 
 	void Update(int size,u16* pData);
-	bool Create(int size,u16* pData,u32 flag=USE_VERTEX_HW|USE_VERTEX_SW,u32 Usage=D3DUSAGE_WRITEONLY,D3DPOOL Pool=D3DPOOL_MANAGED);
+	bool Create(int size,u16* pData,u32 flag=USE_VERTEX_HW|USE_VERTEX_SW,u32 Usage=RGUSAGE_WRITEONLY,RGPOOL Pool=RGPOOL_MANAGED);
 
 
 	int GetFaceCnt();
@@ -380,14 +380,14 @@ public:
 	bool	m_bUseHWVertex;
 
 	u32	m_dwUsage;
-	D3DPOOL	m_dwPool;
+	RGPOOL	m_dwPool;
 	u32	m_dwLockFlag;
 
 	u16*	m_pIndex;
 	u16*	m_i;
 
 	int m_size;
-	LPDIRECT3DINDEXBUFFER9 m_ib;
+	RGIndexBuffer* m_ib;
 };
 
 class RVertexBuffer final {
@@ -399,7 +399,7 @@ public:
 	void Clear();
 
 	bool Create(char* pVertex, u32 fvf, int VertexSize, int VertexCnt,
-		u32 flag, u32 Usage = D3DUSAGE_WRITEONLY, D3DPOOL Pool = D3DPOOL_MANAGED);
+		u32 flag, u32 Usage = RGUSAGE_WRITEONLY, RGPOOL Pool = RGPOOL_MANAGED);
 
 	bool Update(char* pVertex,u32 fvf,int VertexSize,int VertexCnt);
 	bool UpdateData(char* pVertex);		
@@ -440,7 +440,7 @@ public:
 
 	u32	m_dwFVF;
 	u32	m_dwUsage;
-	D3DPOOL	m_dwPool;
+	RGPOOL	m_dwPool;
 	u32	m_dwLockFlag;
 	int		m_nVertexSize;
 	int		m_nVertexCnt;
@@ -449,16 +449,16 @@ public:
 
 	int		m_nRenderCnt;
 
-	D3DPRIMITIVETYPE m_PrimitiveType;
+	RGPRIMITIVETYPE m_PrimitiveType;
 
-	LPDIRECT3DVERTEXBUFFER9	m_vb;
+	RGVertexBuffer*	m_vb;
 };
 #endif
 
 rquaternion* QuaternionUnitAxisToUnitAxis2(rquaternion *pOut, const rvector *pvFrom, const rvector *pvTo);
 rquaternion* QuaternionAxisToAxis(rquaternion *pOut, const rvector *pvFrom, const rvector *pvTo);
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 class CD3DArcBall
 {
 	int            m_iWidth;				
@@ -498,15 +498,14 @@ public:
 void RRot2Quat(RQuatKey& q, const RRotKey& v);
 void RQuat2Mat(rmatrix& mat, const RQuatKey& q);
 
-struct IDirect3DDevice9;
-using LPDIRECT3DDEVICE9 = IDirect3DDevice9*;
-void draw_line(LPDIRECT3DDEVICE9 dev, rvector* vec, int size, u32 color);
+class RGDevice;
+void draw_line(RGDevice* dev, rvector* vec, int size, u32 color);
 void draw_box(rmatrix* wmat, const rvector& max, const rvector& min, u32 color);
 void draw_query_fill_box(rmatrix* wmat , rvector& max,rvector& min,u32 color);
 
 void _GetModelTry(RLVertex* pVert,int size,u32 color,int* face_num);
-void _draw_try(LPDIRECT3DDEVICE9 dev,rmatrix& mat,float size,u32 color);
-void _draw_matrix(LPDIRECT3DDEVICE9 dev,rmatrix& mat,float size);
+void _draw_try(RGDevice* dev,rmatrix& mat,float size,u32 color);
+void _draw_matrix(RGDevice* dev,rmatrix& mat,float size);
 
 class RDebugStr
 {

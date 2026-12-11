@@ -125,7 +125,7 @@ bool RBspLightmapManager::Add(const u32 *data, int nSize, FreeBlock *retpoint)
 
 void RBspLightmapManager::Save(const char *filename)
 {
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	RSaveAsBmp(GetSize(), GetSize(), m_pData.get(), filename);
 #endif
 }
@@ -452,7 +452,7 @@ bool LightmapGenerator::CheckShadow(const RLIGHT* plight,
 			return true;
 	}
 
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	for (auto& ObjectInfo : bsp.m_ObjectList)
 	{
 		if (!ObjectInfo.pVisualMesh) return false;
@@ -682,14 +682,14 @@ bool LightmapGenerator::SaveToFile()
 	{
 		char lightfilename[256];
 		sprintf_safe(lightfilename, "%s.light%d.bmp", filename, i);
-#ifdef _WIN32
+#ifdef RS_CLIENT
 		RSaveAsBmp(LightmapList[i].GetSize(), LightmapList[i].GetSize(),
 			LightmapList[i].GetData(), lightfilename);
 #endif
 
 		void *memory;
 		int nSize;
-#ifdef _WIN32
+#ifdef RS_CLIENT
 		bool bSaved = SaveMemoryBmp(LightmapList[i].GetSize(), LightmapList[i].GetSize(),
 			LightmapList[i].GetData(), &memory, &nSize);
 		_ASSERT(bSaved);

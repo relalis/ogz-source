@@ -1,6 +1,6 @@
 #pragma once
 
-struct D3DXQUATERNION;
+struct rquaternion;
 
 struct rquaternion
 {
@@ -8,12 +8,10 @@ struct rquaternion
 
 	rquaternion() {}
 	rquaternion(float x, float y, float z, float w) : x{ x }, y{ y }, z{ z }, w{ w } {}
-	rquaternion(const D3DXQUATERNION& quat);
 
 	operator float* () { return reinterpret_cast<float*>(this); }
 	operator const float* () const { return reinterpret_cast<const float*>(this); }
 
-	operator D3DXQUATERNION () const;
 
 	const rquaternion& operator +() const {
 		return *this;

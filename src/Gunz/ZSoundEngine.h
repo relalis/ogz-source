@@ -18,7 +18,7 @@ namespace RealSpace2
 using namespace std;
 
 struct MMatchItemDesc;
-struct FSOUND_SAMPLE;
+struct ZSoundSample;
 
 #pragma comment(lib, "dxguid.lib")
 
@@ -50,7 +50,7 @@ public:
 
 
 	// 편의함수
-	int PlaySE( FSOUND_SAMPLE* pFS, rvector& pos, int Priority , bool bPlayer = false, bool bLoop = false ) { }
+	int PlaySE( ZSoundSample* pFS, rvector& pos, int Priority , bool bPlayer = false, bool bLoop = false ) { }
 	//void PlaySound(char* Name,rvector& pos,bool bHero=false, bool bLoop = false, DWORD dwDelay = 0 ) { }
 	void PlaySoundElseDefault(char* Name,char* NameDefault,rvector& pos,bool bHero=false, bool bLoop = false, DWORD dwDelay = 0 ) { }
 	//void PlaySound(char* Name, bool bLoop=false, DWORD dwDelay = 0 ) { }
@@ -83,11 +83,11 @@ public:
 #pragma comment(lib, "dxguid.lib")
 
 struct MMatchItemDesc;
-struct FSOUND_SAMPLE;
+struct ZSoundSample;
 
 struct SoundSource
 {
-	FSOUND_SAMPLE* pFS;
+	ZSoundSample* pFS;
 	float fMaxDistance; // to Culling
 	u32	nLastPlayedTime;
 	SoundSource()
@@ -211,9 +211,9 @@ public:
 
 	// Game-Specified Sound Effect
 	// 이 함수 계열을 사용할 경우 max distance culling, Priority 셋팅이 안됨
-	//int PlaySE( FSOUND_SAMPLE* pFS, rvector& pos, bool bPlayer = false, bool bLoop = false );
-	//int PlaySE( FSOUND_SAMPLE* pFS, bool bLoop = false );
-	int PlaySE( FSOUND_SAMPLE* pFS, const rvector& pos, int Priority , bool bPlayer = false, bool bLoop = false );
+	//int PlaySE( ZSoundSample* pFS, rvector& pos, bool bPlayer = false, bool bLoop = false );
+	//int PlaySE( ZSoundSample* pFS, bool bLoop = false );
+	int PlaySE( ZSoundSample* pFS, const rvector& pos, int Priority , bool bPlayer = false, bool bLoop = false );
 
 	/**
 		WEAPON SOUND
@@ -243,7 +243,7 @@ public:
 	int GetEnumDeviceCount();
 	const char* GetDeviceDescription( int index );
 
-	FSOUND_SAMPLE* GetFS( const char* szName, bool bHero = false );
+	ZSoundSample* GetFS( const char* szName, bool bHero = false );
 	SoundSource* GetSoundSource( const char* szName, bool bHero );
 
 	/*

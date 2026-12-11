@@ -32,7 +32,7 @@ public:
 	bool ClearClanInfo();
 	bool ReloadClanInfo(UINT nClanID);
 
-	bool ZEmblemInterface::FindClanInfo(UINT nClanID, EmblemInfoMapList::iterator* pIterator);
+	bool FindClanInfo(UINT nClanID, EmblemInfoMapList::iterator* pIterator);
 
 	MBitmap* GetClanEmblem(UINT nClanID);
 

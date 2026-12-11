@@ -10,7 +10,7 @@
 #include "MHash.h"
 #include "RTypes.h"
 
-typedef struct IDirect3DTexture9 *LPDIRECT3DTEXTURE9;
+class RGTexture;
 
 _NAMESPACE_REALSPACE2_BEGIN
 
@@ -48,7 +48,7 @@ public:
 
 	auto& GetFileName() const { return filename; }
 
-	LPDIRECT3DTEXTURE9 GetTexture();
+	RGTexture* GetTexture();
 
 private:
 	friend RTextureManager;
@@ -64,7 +64,7 @@ private:
 	RTextureType m_nTexType = RTextureType::Etc;
 
 	TextureInfo m_Info{};
-	D3DPtr<IDirect3DTexture9> m_pTex;
+	RGPtr<RGTexture> m_pTex;
 
 	std::string filename;
 };

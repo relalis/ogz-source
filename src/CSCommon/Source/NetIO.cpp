@@ -115,8 +115,8 @@ static auto GetHandle(const std::shared_ptr<NetIO::Connection>& Ptr)
 
 void NetIO::Read(std::shared_ptr<Connection> Conn)
 {
-	Conn->Strand.dispatch([this, Conn] {
-		Conn->Socket.async_receive(asio::buffer(Conn->ReadBuffer), Conn->Strand.wrap(
+	asio::dispatch(Conn->Strand, [this, Conn] {
+		Conn->Socket.async_receive(asio::buffer(Conn->ReadBuffer), asio::bind_executor(Conn->Strand,
 		[this, Conn](std::error_code ec, size_t size) {
 			if (ec)
 			{
@@ -136,7 +136,8 @@ void NetIO::Accept()
 		if (!ec)
 		{
 			auto Endpoint = AcceptSocket.remote_endpoint();
-			AcceptData Data{u32(Endpoint.address().to_v4().to_ulong()), Endpoint.port()};
+			// MSocket::in_addr::s_addr (and GetIPv4String) hold network byte order; to_uint() is host order.
+			AcceptData Data{u32(asio::detail::socket_ops::host_to_network_long(Endpoint.address().to_v4().to_uint())), Endpoint.port()};
 			{
 				std::lock_guard<std::mutex> lock(ConnectionsMutex);
 				Connections.push_back(std::make_shared<Connection>(IOContext, std::move(AcceptSocket)));;
@@ -154,23 +155,37 @@ bool NetIO::Create(int Port, CallbackType Callback, bool Reuse)
 	Stopped = false;
 	this->Callback = Callback;
 
-	auto ThreadProc = [this] {
-		while (!Stopped.load(std::memory_order_relaxed))
-			IOContext.run();
-	};
-	for (size_t i = 0; i < 1; ++i)
-		std::thread{ThreadProc}.detach();
+	// Queue the first accept and install the work guard before the thread starts. Otherwise run() can find
+	// no work, return, and leave the io_context stopped so that no handler ever runs (the listening
+	// socket then completes TCP handshakes in the kernel but nobody accepts).
+	WorkGuard = std::make_unique<asio::executor_work_guard<asio::io_context::executor_type>>(
+		asio::make_work_guard(IOContext));
 
 	tcp::endpoint LocalEndpoint{tcp::v4(), u16(Port)};
 	Acceptor = tcp::acceptor(IOContext, LocalEndpoint, Reuse);
 	Accept();
+
+	auto ThreadProc = [this] {
+		while (!Stopped.load(std::memory_order_relaxed))
+		{
+			IOContext.run();
+			if (Stopped.load(std::memory_order_relaxed))
+				break;
+			IOContext.restart();
+		}
+	};
+	IOThread = std::thread{ThreadProc};
+
 	return true;
 }
 
 void NetIO::Destroy()
 {
 	Stopped = true;
+	WorkGuard.reset();
 	IOContext.stop();
+	if (IOThread.joinable() && IOThread.get_id() != std::this_thread::get_id())
+		IOThread.join();
 }
 
 NetIO::ConnectionHandle NetIO::Connect(u32 Address, int Port, void* Context)
@@ -198,8 +213,8 @@ void NetIO::Disconnect(ConnectionHandle Handle)
 bool NetIO::Send(ConnectionHandle Handle, void* Packet, int Size)
 {
 	auto Conn = GetConn(Handle).shared_from_this();
-	Conn->Strand.dispatch([this, Conn, Packet, Size] {
-		asio::async_write(Conn->Socket, asio::buffer(Packet, Size), Conn->Strand.wrap(
+	asio::dispatch(Conn->Strand, [this, Conn, Packet, Size] {
+		asio::async_write(Conn->Socket, asio::buffer(Packet, Size), asio::bind_executor(Conn->Strand,
 		[this, Conn, Packet](std::error_code ec, size_t) {
 			if (!ec)
 			{
@@ -207,8 +222,10 @@ bool NetIO::Send(ConnectionHandle Handle, void* Packet, int Size)
 			}
 			free(Packet);
 		}));
-		return true;
 	});
+	// Falling off the end of a non-void function is undefined behaviour; with clang/gcc -O2 it
+	// compiles to an illegal instruction (the MatchServer crashed right after the connect reply).
+	return true;
 }
 
 void* NetIO::GetContext(ConnectionHandle Handle)

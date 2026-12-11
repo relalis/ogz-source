@@ -1,6 +1,10 @@
 # Open GunZ Source
 This is the Open GunZ (GunZ The Duel game) source repo. It was forked from the Refined GunZ source (https://github.com/Asunaya/RefinedGunz) and updated by the International GunZ (http://igunz.net) private server developers.
 
+**macOS / Vulkan port:** the game client now builds on UNIX/macOS with Vulkan (MoltenVK), SDL2, miniaudio and FreeType, with no Direct3D 9 or FMOD. See [PORTING-MACOS.md](PORTING-MACOS.md) and `build-macos.sh`.
+
+This is an LLM-driven port, so proceed with caution. Much cleanup will be necessary (although it can't be worse than MAIET's original code).
+
 # Building the source for the first time
 
 ## clang-cl:

@@ -12,7 +12,7 @@ struct TextureInfo
 	int Format;
 };
 
-D3DPtr<struct IDirect3DTexture9> LoadTexture(const void* data, size_t size,
+RGPtr<struct RGTexture> LoadTexture(const void* data, size_t size,
 	float sample_ratio,
 	TextureInfo& info, const char* ext = nullptr);
 

@@ -10,9 +10,9 @@
 #include <string>
 #include <list>
 
-#ifdef _WIN32
-#include <d3d9.h>
-#include <d3dx9math.h>
+#ifdef RS_CLIENT
+#include "RGfx.h"
+#include "RGfx.h"
 #endif
 
 #include "MDebug.h"
@@ -20,7 +20,7 @@
 #include "FileInfo.h"
 #include "MXml.h"
 #include "RTypes.h"
-#ifdef _WIN32
+#ifdef RS_CLIENT
 #include "RMesh.h"
 #endif
 

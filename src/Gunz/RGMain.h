@@ -12,7 +12,7 @@
 #include "ZReplay.h"
 #include "NewChat.h"
 #include "optional.h"
-#include <DxErr.h>
+#include "RGfx.h"
 
 inline bool DXErr(HRESULT hr, const char* CallingFunction, const char* DXFunction)
 {
@@ -33,7 +33,7 @@ class ZChatCmdManager;
 class MEvent;
 class ZIDLResource;
 
-HRESULT GenerateTexture(IDirect3DDevice9 *pD3Ddev, IDirect3DTexture9 **ppD3Dtex, DWORD colour32);
+HRESULT GenerateTexture(RGDevice *pD3Ddev, RGTexture **ppD3Dtex, DWORD colour32);
 void LoadRGCommands(ZChatCmdManager &CmdManager);
 std::pair<bool, std::vector<unsigned char>> ReadMZFile(const char *szPath);
 std::pair<bool, std::vector<unsigned char>> ReadZFile(const char *szPath);

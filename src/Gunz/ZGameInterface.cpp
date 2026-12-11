@@ -1,4 +1,7 @@
 #include "stdafx.h"
+#ifndef _WIN32
+#include "SdlWindow.h"
+#endif
 
 #include "ZGameInterface.h"
 #include "ZApplication.h"
@@ -34,7 +37,6 @@
 #include "ZMyItemList.h"
 #include "ZMyInfo.h"
 #include "ZStageSetting.h"
-#include "RealSoundEffect.h"
 #include "ZInitialLoading.h"
 #include "RShaderMgr.h"
 #include "ZEffectFlashBang.h"
@@ -75,6 +77,16 @@
 #include "RGMain.h"
 #include "defer.h"
 #include "MFile.h"
+
+// Release builds only list servers handed out by a locator. Setting GUNZ_DIRECT_CONNECT (the run-macos.sh
+// --direct option) also offers the "Debug Server" entry, which connects to the IP/port typed into the login
+// window (default: <SERVER> in config.xml), e.g. a MatchServer without a locator.
+static bool DirectConnectEnabled()
+{
+	const char* v = getenv("GUNZ_DIRECT_CONNECT");
+	return v && *v && strcmp(v, "0") != 0;
+}
+
 
 extern MCommandLogFrame* m_pLogFrame;
 
@@ -1138,7 +1150,7 @@ void ZGameInterface::OnLoginCreate()
 		pServerList->AddServer("", "", 0, 0, 0, 1000, false);						// Null
 		pServerList->SetCurrSel(0);
 #else
-		if (ZIsLaunchDevelop())
+		if (ZIsLaunchDevelop() || DirectConnectEnabled())
 		{
 			ShowWidget("LabelServerIP", true);
 			ShowWidget("ServerAddress", true);
@@ -1922,7 +1934,6 @@ bool ZGameInterface::SetState(GunzState nState)
 }
 
 #ifndef _PUBLISH
-#include "fmod.h"
 #endif
 
 void ZGameInterface::OnDrawStateGame(MDrawContext* pDC)
@@ -1977,6 +1988,23 @@ void ZGameInterface::OnDrawStateLogin(MDrawContext* pDC)
 
 	MWidget* pWidget = m_IDLResource.FindWidget("LoginFrame");
 	MPicture* pPicture = (MPicture*)m_IDLResource.FindWidget("Login_BackgrdImg");
+
+	if (getenv("GUNZ_UI_DEBUG"))
+	{
+		static u64 LastLog = 0;
+		const u64 Now = GetGlobalTimeMS();
+		if (Now - LastLog >= 2000)
+		{
+			LastLog = Now;
+			MLog("UI-DEBUG login: state=%d frame=%p(visible=%d, rect=%d,%d %dx%d) backgrd=%p(opacity=%d) workspace=%dx%d\n",
+				(int)m_nLoginState, (void*)pWidget, pWidget ? (int)pWidget->IsVisible() : -1,
+				pWidget ? pWidget->GetRect().x : 0, pWidget ? pWidget->GetRect().y : 0,
+				pWidget ? pWidget->GetRect().w : 0, pWidget ? pWidget->GetRect().h : 0,
+				(void*)pPicture, pPicture ? (int)pPicture->GetOpacity() : -1,
+				MGetWorkspaceWidth(), MGetWorkspaceHeight());
+		}
+	}
+
 	if (!pWidget || !pPicture)
 		return;
 
@@ -2781,10 +2809,21 @@ void ZGameInterface::SetCursorEnable(bool bEnable)
 
 	m_bCursor = bEnable;
 	MCursorSystem::Show(bEnable);
+	UpdateRelativeMouse();
+}
+
+// In a match the cursor is hidden and the mouse only turns the camera. Win32 gets raw deltas from DirectInput; with
+// SDL that needs relative mouse mode (warping the cursor to the window centre every frame does not give stable deltas).
+void ZGameInterface::UpdateRelativeMouse()
+{
+#ifndef _WIN32
+	plat::SetRelativeMouse(!m_bCursor && GetState() == GUNZ_GAME);
+#endif
 }
 
 void ZGameInterface::UpdateCursorEnable()
 {
+	UpdateRelativeMouse();
 
 	if (GetState() != GUNZ_GAME ||
 		(GetCombatInterface() && GetCombatInterface()->IsShowResult()) ||
@@ -2950,28 +2989,21 @@ void ZGameInterface::SaveScreenshot(bool Sync)
 
 	auto* pDevice = RGetDevice();
 
-	D3DPtr<IDirect3DSurface9> Surface;
+	RGPtr<RGSurface> Surface;
 
-	if (Sync)
 	{
 		V(pDevice->CreateOffscreenPlainSurface(RGetScreenWidth(), RGetScreenHeight(),
-			D3DFMT_A8R8G8B8, D3DPOOL_SCRATCH, MakeWriteProxy(Surface), NULL));
-		V(pDevice->GetFrontBufferData(0, Surface.get()));
-	}
-	else
-	{
-		V(pDevice->CreateOffscreenPlainSurface(RGetScreenWidth(), RGetScreenHeight(),
-			RGetPixelFormat(), D3DPOOL_SYSTEMMEM, MakeWriteProxy(Surface), NULL));
+			RGetPixelFormat(), RGPOOL_SYSTEMMEM, MakeWriteProxy(Surface), NULL));
 
-		D3DPtr<IDirect3DSurface9> RenderTarget;
+		RGPtr<RGSurface> RenderTarget;
 		V(pDevice->GetRenderTarget(0, MakeWriteProxy(RenderTarget)));
 		V(pDevice->GetRenderTargetData(RenderTarget.get(), Surface.get()));
 	}
 
 	RECT rt;
-	GetWindowRect(g_hWnd, &rt);
+	rt.left = 0; rt.top = 0; rt.right = RGetScreenWidth(); rt.bottom = RGetScreenHeight();
 
-	D3DLOCKED_RECT Rect;
+	RGLockedRect Rect;
 	V(Surface->LockRect(&Rect, &rt, NULL));
 
 	int nWidth = rt.right - rt.left;
@@ -3203,9 +3235,7 @@ void ZGameInterface::Buy()
 #endif
 		if (pItemDesc->IsCashItem())
 		{
-			TCHAR szURL[256];
-			sprintf_safe(szURL, "explorer.exe \"%s\"", Z_LOCALE_CASHSHOP_URL);
-			WinExec(szURL, SW_SHOWNORMAL);
+			ShellExecute(NULL, "open", Z_LOCALE_CASHSHOP_URL, NULL, NULL, SW_SHOWNORMAL);
 		}
 		else
 		{
@@ -3230,9 +3260,7 @@ void ZGameInterface::BuyCashItem()
 		pButton->Show(true);
 	}
 
-	TCHAR szURL[256];
-	sprintf_safe(szURL, "explorer.exe \"%s\"", Z_LOCALE_CASHSHOP_URL);
-	WinExec(szURL, SW_SHOWNORMAL);
+	ShellExecute(NULL, "open", Z_LOCALE_CASHSHOP_URL, NULL, NULL, SW_SHOWNORMAL);
 }
 
 
@@ -5725,6 +5753,7 @@ MBitmap* ZGameInterface::GetQuestItemIcon(int nItemID, bool bSmallIcon)
 void ZGameInterface::OnResponseServerStatusInfoList(const int nListCount, void* pBlob)
 {
 	DMLog("OnResponseServerStatusInfoList\n");
+	{ static int Logged = 0; if (Logged++ < 3) mlog("Locator: received server list (%d entries)\n", nListCount); }
 	ZServerView* pServerList = (ZServerView*)m_IDLResource.FindWidget("SelectedServer");
 	if (!pServerList)
 		return;
@@ -5736,7 +5765,7 @@ void ZGameInterface::OnResponseServerStatusInfoList(const int nListCount, void* 
 #ifdef	_DEBUG
 	pServerList->AddServer(ZMsg(MSG_SERVER_DEBUG), "", 0, 1, 0, 1000, true);
 #else
-	if (ZIsLaunchDevelop())
+	if (ZIsLaunchDevelop() || DirectConnectEnabled())
 	{
 		pServerList->AddServer(ZMsg(MSG_SERVER_DEBUG), "", 0, 1, 0, 1000, true);
 	}
@@ -5766,7 +5795,7 @@ void ZGameInterface::OnResponseServerStatusInfoList(const int nListCount, void* 
 			else
 			{
 				in_addr inaddr;
-				inaddr.S_un.S_addr = pss->m_dwIP;
+				inaddr.s_addr = pss->m_dwIP;
 
 				str = GetIPv4String(inaddr);
 				Addr = str.c_str();
@@ -5832,9 +5861,17 @@ void ZGameInterface::RequestServerStatusListInfo()
 	MCommand* pCmd = ZNewCmd(MC_REQUEST_SERVER_LIST_INFO);
 	if (pCmd)
 	{
+		{
+			static int Logged = 0;
+			if (Logged < 3) { ++Logged; mlog("Locator: requesting server list (%d locators, state %d)\n", int(pLocatorList->GetSize()), int(m_nLoginState)); }
+		}
 		const string strIP = pLocatorList->GetIPByPos(m_nLocServ++);
 		m_nLocServ %= pLocatorList->GetSize();
 
+		{
+			static const bool NetDbg = [] { const char* e = getenv("GUNZ_NET_DEBUG"); return e && *e && *e != '0'; }();
+			if (NetDbg) mlog("NET-DEBUG: locator request to '%s':%d (list size %d)\n", strIP.c_str(), LOCATOR_PORT, int(pLocatorList->GetSize()));
+		}
 		GetGameClient()->SendCommandByUDP(pCmd, const_cast<char*>(strIP.c_str()), LOCATOR_PORT);
 		delete pCmd;
 	}

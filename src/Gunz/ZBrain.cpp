@@ -330,13 +330,13 @@ void ZBrain::DebugTest()
 
 		RGetDevice()->SetTexture(0,NULL);
 		RGetDevice()->SetTexture(1,NULL);
-		RGetDevice()->SetRenderState( D3DRS_LIGHTING, FALSE );
-		RGetDevice()->SetRenderState( D3DRS_ZWRITEENABLE, FALSE );
-		RGetDevice()->SetFVF( D3DFVF_XYZ | D3DFVF_DIFFUSE );
+		RGetDevice()->SetRenderState( RGRS_LIGHTING, FALSE );
+		RGetDevice()->SetRenderState( RGRS_ZWRITEENABLE, FALSE );
+		RGetDevice()->SetFVF( RGFVF_XYZ | RGFVF_DIFFUSE );
 
 		rmatrix birdinitmat;
 		GetIdentityMatrix(birdinitmat);
-		RSetTransform(D3DTS_WORLD, birdinitmat);
+		RSetTransform(RGTS_WORLD, birdinitmat);
 
 
 		rvector v1, v2;
@@ -358,7 +358,7 @@ void ZBrain::DebugTest()
 			++itorNext;
 		}
 	}
-	RGetDevice()->SetRenderState( D3DRS_ZWRITEENABLE, TRUE );
+	RGetDevice()->SetRenderState( RGRS_ZWRITEENABLE, TRUE );
 
 }
 
@@ -366,7 +366,7 @@ void ZBrain::DrawDebugPath()
 {
 	return;
 
-	RGetDevice()->SetRenderState( D3DRS_ZWRITEENABLE, FALSE );
+	RGetDevice()->SetRenderState( RGRS_ZWRITEENABLE, FALSE );
 	if (!m_WayPointList.empty())
 	{
 		list<rvector>::iterator itor = m_WayPointList.begin();
@@ -375,17 +375,17 @@ void ZBrain::DrawDebugPath()
 
 		RGetDevice()->SetTexture(0,NULL);
 		RGetDevice()->SetTexture(1,NULL);
-		RGetDevice()->SetRenderState( D3DRS_LIGHTING, FALSE );
-		RGetDevice()->SetRenderState(D3DRS_ZENABLE, TRUE );
-		RGetDevice()->SetFVF( D3DFVF_XYZ | D3DFVF_DIFFUSE );
+		RGetDevice()->SetRenderState( RGRS_LIGHTING, FALSE );
+		RGetDevice()->SetRenderState(RGRS_ZENABLE, TRUE );
+		RGetDevice()->SetFVF( RGFVF_XYZ | RGFVF_DIFFUSE );
 
 		rmatrix birdinitmat;
 		GetIdentityMatrix(birdinitmat);
-		RSetTransform(D3DTS_WORLD, birdinitmat);
+		RSetTransform(RGTS_WORLD, birdinitmat);
 
 		RDrawLine(rvector(0,0,0), rvector(0,0,100), 0xFFFFFF00);
 	}
-	RGetDevice()->SetRenderState( D3DRS_ZWRITEENABLE, TRUE );
+	RGetDevice()->SetRenderState( RGRS_ZWRITEENABLE, TRUE );
 }
 
 void ZBrain::PushPathTask()

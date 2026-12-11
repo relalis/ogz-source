@@ -71,13 +71,13 @@ void ZScreenDebugger::DrawDebugInfo(MDrawContext *pDC)
 
 	RGetDevice()->SetTexture(0,NULL);
 	RGetDevice()->SetTexture(1,NULL);
-	RGetDevice()->SetRenderState( D3DRS_LIGHTING, FALSE );
-	RGetDevice()->SetRenderState(D3DRS_ZENABLE, false );
-	RGetDevice()->SetFVF( D3DFVF_XYZ | D3DFVF_DIFFUSE );
+	RGetDevice()->SetRenderState( RGRS_LIGHTING, FALSE );
+	RGetDevice()->SetRenderState(RGRS_ZENABLE, false );
+	RGetDevice()->SetFVF( RGFVF_XYZ | RGFVF_DIFFUSE );
 
 	rmatrix birdinitmat;
 	GetIdentityMatrix(birdinitmat);
-	RSetTransform(D3DTS_WORLD, birdinitmat);
+	RSetTransform(RGTS_WORLD, birdinitmat);
 	RSetCamera(RCameraPosition, RCameraDirection + RCameraPosition, rvector(0, 0, 1));
 	
 	RDrawLine(rvector(0.0f,0.0f,0.0f), rvector(100.0f,0.0f,0.0f), 0xFFFF0000);
@@ -121,7 +121,7 @@ void ZScreenDebugger::DrawDebugInfo(MDrawContext *pDC)
 		NEXTLINE();
 
 #ifndef _PUBLISH
-		sprintf_safe(buffer, "Sound Channels: %d", FSOUND_GetChannelsPlaying());
+		sprintf_safe(buffer, "Sound Channels: %d", ZGetSoundDevice()->GetChannelsPlaying());
 		OUTTEXT();
 		NEXTLINE();
 #endif
@@ -346,12 +346,12 @@ void ZScreenDebugger::DrawDebugInfo(MDrawContext *pDC)
 	}
 
 	RGetDevice()->SetTexture(0,NULL);
-	RGetDevice()->SetRenderState( D3DRS_LIGHTING, FALSE );
-	RGetDevice()->SetFVF( D3DFVF_XYZ | D3DFVF_DIFFUSE );
+	RGetDevice()->SetRenderState( RGRS_LIGHTING, FALSE );
+	RGetDevice()->SetFVF( RGFVF_XYZ | RGFVF_DIFFUSE );
 
 	rmatrix initmat;
 	GetIdentityMatrix(initmat);
-	RSetTransform( D3DTS_WORLD, initmat );
+	RSetTransform( RGTS_WORLD, initmat );
 	RSetCamera(RCameraPosition,RCameraDirection+RCameraPosition,rvector(0,0,1));
 
 	if(ZApplication::GetGameInterface()->IsCursorEnable())
@@ -382,8 +382,8 @@ void ZScreenDebugger::DrawDebugInfo(MDrawContext *pDC)
 
 			RGetDevice()->SetTexture(0,NULL);
 			RGetDevice()->SetTexture(1,NULL);
-			RGetDevice()->SetRenderState(D3DRS_ZENABLE, false );
-			RGetDevice()->SetFVF( D3DFVF_XYZ | D3DFVF_DIFFUSE );
+			RGetDevice()->SetRenderState(RGRS_ZENABLE, false );
+			RGetDevice()->SetFVF( RGFVF_XYZ | RGFVF_DIFFUSE );
 
 			for(int i=0;i<3;i++)
 			{
@@ -400,7 +400,7 @@ void ZScreenDebugger::DrawDebugInfo(MDrawContext *pDC)
 
 		rmatrix birdinitmat;
 		GetIdentityMatrix(birdinitmat);
-		RSetTransform(D3DTS_WORLD, birdinitmat);
+		RSetTransform(RGTS_WORLD, birdinitmat);
 
 		for (ZObjectManager::iterator itor = g_pGame->m_ObjectManager.begin();
 			itor != g_pGame->m_ObjectManager.end(); ++itor)
@@ -497,13 +497,13 @@ void ZScreenDebugger::OnDrawAIDebugInfo(MDrawContext *pDC)
 
 	RGetDevice()->SetTexture(0,NULL);
 	RGetDevice()->SetTexture(1,NULL);
-	RGetDevice()->SetRenderState( D3DRS_LIGHTING, FALSE );
-	RGetDevice()->SetRenderState(D3DRS_ZENABLE, false );
-	RGetDevice()->SetFVF( D3DFVF_XYZ | D3DFVF_DIFFUSE );
+	RGetDevice()->SetRenderState( RGRS_LIGHTING, FALSE );
+	RGetDevice()->SetRenderState(RGRS_ZENABLE, false );
+	RGetDevice()->SetFVF( RGFVF_XYZ | RGFVF_DIFFUSE );
 
 	rmatrix birdinitmat;
 	GetIdentityMatrix(birdinitmat);
-	RSetTransform(D3DTS_WORLD, birdinitmat);
+	RSetTransform(RGTS_WORLD, birdinitmat);
 	RSetCamera(RCameraPosition,RCameraDirection+RCameraPosition,rvector(0,0,1));
 
 	ZGetGame()->GetWorld()->GetBsp()->DrawNavi_Polygon();
@@ -515,7 +515,7 @@ void ZScreenDebugger::OnDrawAIDebugInfo(MDrawContext *pDC)
 
 		rmatrix birdinitmat;
 		GetIdentityMatrix(birdinitmat);
-		RSetTransform(D3DTS_WORLD, birdinitmat);
+		RSetTransform(RGTS_WORLD, birdinitmat);
 
 		for (ZObjectManager::iterator itor = g_pGame->m_ObjectManager.begin();
 			itor != g_pGame->m_ObjectManager.end(); ++itor)

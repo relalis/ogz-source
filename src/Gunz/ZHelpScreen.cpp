@@ -99,19 +99,19 @@ void ZHelpScreen::DrawHelpScreen()
 	float msw2 = msw; 
 	float msh2 = msh;
 
-	D3DFORMAT d3dformat = m_pHelpScreenBitmap->m_pTexture->GetFormat();
+	RGFORMAT d3dformat = m_pHelpScreenBitmap->m_pTexture->GetFormat();
 
-	if( d3dformat==D3DFMT_DXT1 ||
-		d3dformat==D3DFMT_DXT2 ||
-		d3dformat==D3DFMT_DXT3 ||
-		d3dformat==D3DFMT_DXT4 ||
-		d3dformat==D3DFMT_DXT5 )
+	if( d3dformat==RGFMT_DXT1 ||
+		d3dformat==RGFMT_DXT2 ||
+		d3dformat==RGFMT_DXT3 ||
+		d3dformat==RGFMT_DXT4 ||
+		d3dformat==RGFMT_DXT5 )
 	{
 		msw2 = (float)NextPowerOfTwo((int)msw);
 		msh2 = (float)NextPowerOfTwo((int)msh);
 	}
 
-	RGetDevice()->SetRenderState( D3DRS_LIGHTING, FALSE);
+	RGetDevice()->SetRenderState( RGRS_LIGHTING, FALSE);
 
 	ScreenSpaceTexVertex Sprite[4] =
 	{
@@ -121,23 +121,23 @@ void ZHelpScreen::DrawHelpScreen()
 		{mx      - ADJUST_SIZE , my + mh - ADJUST_SIZE2, 0, 1.0f, (msx)/ftw       , (msy + msh2)/fth},
 	};
 
-	RGetDevice()->SetRenderState( D3DRS_ALPHABLENDENABLE, TRUE );
-	RGetDevice()->SetRenderState( D3DRS_SRCBLEND,D3DBLEND_SRCALPHA );	
-	RGetDevice()->SetRenderState( D3DRS_DESTBLEND,D3DBLEND_INVSRCALPHA );
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_COLORARG1 , D3DTA_TEXTURE );
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_COLOROP, D3DTOP_SELECTARG1 );
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE );
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1 );
+	RGetDevice()->SetRenderState( RGRS_ALPHABLENDENABLE, TRUE );
+	RGetDevice()->SetRenderState( RGRS_SRCBLEND,RGBLEND_SRCALPHA );	
+	RGetDevice()->SetRenderState( RGRS_DESTBLEND,RGBLEND_INVSRCALPHA );
+	RGetDevice()->SetTextureStageState( 0, RGTSS_COLORARG1 , RGTA_TEXTURE );
+	RGetDevice()->SetTextureStageState( 0, RGTSS_COLOROP, RGTOP_SELECTARG1 );
+	RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAARG1, RGTA_TEXTURE );
+	RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAOP, RGTOP_SELECTARG1 );
 
 	RGetDevice()->SetFVF(ScreenSpaceTexFVF);
 	RGetDevice()->SetTexture( 0, m_pHelpScreenBitmap->m_pTexture->GetTexture() );
-	RGetDevice()->SetSamplerState( 0, D3DSAMP_MAGFILTER , D3DTEXF_POINT );
-	RGetDevice()->SetSamplerState( 0, D3DSAMP_MINFILTER , D3DTEXF_POINT );
+	RGetDevice()->SetSamplerState( 0, RGSAMP_MAGFILTER , RGTEXF_POINT );
+	RGetDevice()->SetSamplerState( 0, RGSAMP_MINFILTER , RGTEXF_POINT );
 
-	RGetDevice()->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, Sprite, sizeof(ScreenSpaceTexVertex));
+	RGetDevice()->DrawPrimitiveUP(RGPT_TRIANGLEFAN, 2, Sprite, sizeof(ScreenSpaceTexVertex));
 
-	RGetDevice()->SetSamplerState( 0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR );
-	RGetDevice()->SetSamplerState( 0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR );
+	RGetDevice()->SetSamplerState( 0, RGSAMP_MAGFILTER, RGTEXF_LINEAR );
+	RGetDevice()->SetSamplerState( 0, RGSAMP_MINFILTER, RGTEXF_LINEAR );
 
 	g_pDC->SetColor(MCOLOR(0xFF000000));
 

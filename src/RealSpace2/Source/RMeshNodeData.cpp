@@ -107,7 +107,7 @@ void RMeshNodeData::CalcLocalBBox()
 
 RMeshNodeMtrl::RMeshNodeMtrl()
 {
-	m_dwTFactorColor = D3DCOLOR_COLORVALUE(0.0f,1.0f,0.0f,0.0f);
+	m_dwTFactorColor = RGCOLOR_COLORVALUE(0.0f,1.0f,0.0f,0.0f);
 	m_pMtrlTable = NULL;
 	m_nMtrlCnt = 0;
 }
@@ -148,9 +148,9 @@ void RMeshNodeMtrl::SetMtrlDiffuse(RMtrl* pMtrl,float vis_alpha)
 {
 	if(!pMtrl) return;
 
-	D3DMATERIAL9 mtrl;
+	RGMaterial mtrl;
 
-	ZeroMemory( &mtrl, sizeof(D3DMATERIAL9) );
+	ZeroMemory( &mtrl, sizeof(RGMaterial) );
 
 	auto* c = &pMtrl->m_diffuse;
 
@@ -172,10 +172,10 @@ void RMeshNodeMtrl::SetMtrlDiffuse(RMtrl* pMtrl,float vis_alpha)
 	mtrl.Power = pMtrl->m_power;
 
 	if( pMtrl->m_power ) {
-		RGetDevice()->SetRenderState( D3DRS_SPECULARENABLE, TRUE );
+		RGetDevice()->SetRenderState( RGRS_SPECULARENABLE, TRUE );
 	}
 	else {
-		RGetDevice()->SetRenderState( D3DRS_SPECULARENABLE, FALSE );
+		RGetDevice()->SetRenderState( RGRS_SPECULARENABLE, FALSE );
 	}
 
 	if(vis_alpha != 1.f) {
@@ -191,13 +191,13 @@ void RMeshNodeMtrl::SetMtrlDiffuse(RMtrl* pMtrl,float vis_alpha)
 	}
 }
 
-void RMeshNodeMtrl::SetMtrl(RMtrl* pMtrl,float vis_alpha,bool bNpc,D3DCOLORVALUE color)
+void RMeshNodeMtrl::SetMtrl(RMtrl* pMtrl,float vis_alpha,bool bNpc,RGColorValue color)
 {
 	if(!pMtrl) return;
 
-	D3DMATERIAL9 mtrl;
+	RGMaterial mtrl;
 
-	ZeroMemory( &mtrl, sizeof(D3DMATERIAL9) );
+	ZeroMemory( &mtrl, sizeof(RGMaterial) );
 
 	if(bNpc) {
 
@@ -232,10 +232,10 @@ void RMeshNodeMtrl::SetMtrl(RMtrl* pMtrl,float vis_alpha,bool bNpc,D3DCOLORVALUE
 	mtrl.Power = pMtrl->m_power;
 
 	if( pMtrl->m_power ) {
-		RGetDevice()->SetRenderState( D3DRS_SPECULARENABLE, TRUE );
+		RGetDevice()->SetRenderState( RGRS_SPECULARENABLE, TRUE );
 	}
 	else {
-		RGetDevice()->SetRenderState( D3DRS_SPECULARENABLE, FALSE );
+		RGetDevice()->SetRenderState( RGRS_SPECULARENABLE, FALSE );
 	}
 
 	if(vis_alpha != 1.f) {
@@ -255,9 +255,9 @@ void RMeshNodeMtrl::SetMtrl(color_r32* c,float vis_alpha)
 {
 	if(!c) return;
 
-	D3DMATERIAL9 mtrl;
+	RGMaterial mtrl;
 
-	ZeroMemory( &mtrl, sizeof(D3DMATERIAL9) );
+	ZeroMemory( &mtrl, sizeof(RGMaterial) );
 
 	mtrl.Diffuse.r = c->r;
 	mtrl.Diffuse.g = c->g;

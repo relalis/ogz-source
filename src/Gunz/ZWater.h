@@ -22,7 +22,7 @@ class ZWater
 
 //Variables
 protected:
-	LPDIRECT3DINDEXBUFFER9		m_pIndexBuffer;
+	RGIndexBuffer*		m_pIndexBuffer;
 	RBaseTexture*				m_pTexture;
 	rvector*					m_pVerts;
 	RFaceInfo*					m_pFaces;
@@ -35,7 +35,7 @@ protected:
 	rmatrix			m_projMat;
 	rmatrix			m_worldMat;
 	float			m_fbaseZpos;
-	D3DMATERIAL9	m_mtrl;
+	RGMaterial	m_mtrl;
 
 public:
 	int		m_nWaterType;

@@ -20,17 +20,51 @@ static void ReplaceBackSlashToSlash(char* szPath)
 
 void GetRefineFilename(char *szRefine, int maxlen, const char *szSource)
 {
-	char pBasePath[256];
 #ifdef _WIN32
+	char pBasePath[256];
 	GetCurrentDirectory(sizeof(pBasePath),pBasePath);
-#else
-	getcwd(pBasePath, std::size(pBasePath));
-#endif
 	strcat_safe(pBasePath,"\\");
 
 	GetRelativePath(szRefine, maxlen, pBasePath,szSource);
 
 	ReplaceBackSlashToSlash(szRefine);
+#else
+	// The Win32 version asks _fullpath/_splitpath for "szSource relative to the current directory". The generic
+	// POSIX port of that (realpath on files that only exist inside an archive, dirname() mutating its input) returned
+	// garbage, so every map texture name came out corrupted. Do the same thing with plain string handling:
+	// '/' separators, "." and ".." collapsed, lower case, and the working directory stripped from absolute paths.
+	std::string Path = szSource ? szSource : "";
+	for (auto& c : Path) { if (c == '\\') c = '/'; c = (char)std::tolower((unsigned char)c); }
+
+	char Cwd[1024];
+	if (!Path.empty() && Path[0] == '/' && getcwd(Cwd, sizeof(Cwd)))
+	{
+		std::string Base = Cwd;
+		for (auto& c : Base) c = (char)std::tolower((unsigned char)c);
+		if (Base.empty() || Base.back() != '/') Base += '/';
+		if (Path.compare(0, Base.size(), Base) == 0)
+			Path.erase(0, Base.size());
+	}
+
+	std::vector<std::string> Parts;
+	size_t Pos = 0;
+	while (Pos <= Path.size())
+	{
+		auto End = Path.find('/', Pos);
+		if (End == std::string::npos) End = Path.size();
+		auto Seg = Path.substr(Pos, End - Pos);
+		Pos = End + 1;
+		if (Seg.empty() || Seg == ".") continue;
+		if (Seg == "..") { if (!Parts.empty()) Parts.pop_back(); continue; }
+		Parts.push_back(std::move(Seg));
+	}
+	std::string Out;
+	for (size_t k = 0; k < Parts.size(); ++k) { if (k) Out += '/'; Out += Parts[k]; }
+
+	if (maxlen <= 0) return;
+	strncpy(szRefine, Out.c_str(), maxlen - 1);
+	szRefine[maxlen - 1] = 0;
+#endif
 }
 
 // Asserts that the capacity of vec remains unchanged.

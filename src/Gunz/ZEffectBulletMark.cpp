@@ -1,6 +1,5 @@
 #include "stdafx.h"
 
-#include <mmsystem.h>
 
 #include "ZEffectBulletMark.h"
 

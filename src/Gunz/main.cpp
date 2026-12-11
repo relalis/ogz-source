@@ -1,10 +1,14 @@
 #include "stdafx.h"
+#include <thread>
+#include <chrono>
+#ifndef _WIN32
+#include "SdlWindow.h"
+#endif
 
 #include "ZPrerequisites.h"
 #include "ZConfiguration.h"
 #include "ZGameClient.h"
-
-#include "DxErr.h"
+#include "RGfx.h"
 
 #include "resource.h"
 #include "VersionNo.h"
@@ -60,7 +64,7 @@
 #pragma warning(pop)
 #endif
 
-RMODEPARAMS	g_ModeParams = { 800,600,FullscreenType::Fullscreen,D3DFMT_R5G6B5 };
+RMODEPARAMS	g_ModeParams = { 800,600,FullscreenType::Fullscreen,RGFMT_R5G6B5 };
 static HANDLE Mutex;
 static DWORD g_dwMainThreadID;
 
@@ -123,14 +127,6 @@ static void RemoveFonts()
 
 RRESULT OnCreate(void *pParam)
 {
-	if (GetRS2().UsingVulkan())
-	{
-		g_DInput.Create(g_hWnd, FALSE, FALSE);
-		g_pInput = new ZInput(&g_DInput);
-		RCameraUp = { 0, 0, -1 };
-		return R_OK;
-	}
-
 	g_App.PreCheckArguments();
 
 	GetRGMain().OnCreateDevice();
@@ -225,6 +221,32 @@ RRESULT OnCreate(void *pParam)
 
 	mlog("main : OnCreate() done\n");
 
+	// Opt-in map loading test: GUNZ_TEST_MAP=Mansion,Dojo opens each map exactly like ZWorld::Create does,
+	// logs the result and exits. Lets a port be checked against the real game data without a server.
+	if (const char* TestMaps = getenv("GUNZ_TEST_MAP"))
+	{
+		bool AllOk = true;
+		std::string List = TestMaps;
+		size_t Pos = 0;
+		while (Pos <= List.size())
+		{
+			auto End = List.find(',', Pos);
+			if (End == std::string::npos) End = List.size();
+			auto Name = List.substr(Pos, End - Pos);
+			Pos = End + 1;
+			if (Name.empty()) continue;
+			char Path[256];
+			sprintf_safe(Path, "maps/%s/%s.rs", Name.c_str(), Name.c_str());
+			RBspObject Bsp;
+			const bool Ok = Bsp.Open(Path, RBspObject::ROpenMode::Runtime, nullptr, nullptr);
+			mlog("TEST-MAP %s: %s\n", Name.c_str(), Ok ? "OK" : "FAILED");
+			AllOk &= Ok;
+		}
+		mlog("TEST-MAP result: %s\n", AllOk ? "ALL OK" : "SOME FAILED");
+		fflush(nullptr);
+		_exit(AllOk ? 0 : 1);	// skip static destructors of a half-initialised app
+	}
+
 	SetFocus(g_hWnd);
 
 	return R_OK;
@@ -233,6 +255,18 @@ RRESULT OnCreate(void *pParam)
 RRESULT OnDestroy(void *pParam)
 {
 	mlog("main : OnDestroy()\n");
+
+#ifndef _WIN32
+	// Safety net: if something in the shutdown path waits forever (a socket/worker thread that never sees its stop
+	// request), say so in the log and leave instead of hanging the process until it is force-killed.
+	std::thread([]
+	{
+		std::this_thread::sleep_for(std::chrono::seconds(10));
+		mlog("Shutdown did not finish within 10 seconds; forcing exit\n");
+		fflush(nullptr);
+		_exit(0);
+	}).detach();
+#endif
 
 	g_App.OnDestroy();
 
@@ -257,7 +291,6 @@ RRESULT OnDestroy(void *pParam)
 
 	RemoveFonts();
 
-	if (GetRS2().UsingD3D9())
 	{
 		MFontManager::Destroy();
 		MBitmapManager::Destroy();
@@ -477,7 +510,7 @@ RRESULT OnError(void *pParam)
 	{
 	case RERROR_INVALID_DEVICE:
 	{
-		D3DADAPTER_IDENTIFIER9 *ai = RGetAdapterID();
+		RGAdapterIdentifier *ai = RGetAdapterID();
 		char szLog[512];
 		ZTransMsg(szLog, MSG_DONOTSUPPORT_GPCARD, 1, ai->Description);
 
@@ -516,6 +549,25 @@ static void SetModeParams()
 	g_ModeParams.FullscreenMode = ZGetConfiguration()->GetVideo()->FullscreenMode;
 	g_ModeParams.nWidth = ZGetConfiguration()->GetVideo()->nWidth;
 	g_ModeParams.nHeight = ZGetConfiguration()->GetVideo()->nHeight;
+
+	// Fullscreen and borderless windows always cover the whole desktop (the swapchain follows the window),
+	// so render at the desktop size; a different configured size would leave the UI mis-scaled.
+	if (g_ModeParams.FullscreenMode != FullscreenType::Windowed)
+	{
+		int w, h;
+#ifndef _WIN32
+		if (plat::GetDesktopSize(&w, &h) && w > 0 && h > 0)
+#else
+		if (false)
+#endif
+		{
+			if (w != g_ModeParams.nWidth || h != g_ModeParams.nHeight)
+				mlog("Using the desktop size %dx%d for fullscreen/borderless (config says %dx%d)\n",
+					w, h, g_ModeParams.nWidth, g_ModeParams.nHeight);
+			g_ModeParams.nWidth = w;
+			g_ModeParams.nHeight = h;
+		}
+	}
 }
 
 static void ApplyInitialConfiguration()
@@ -572,10 +624,6 @@ void UpgradeMrsFile()
 	file_list.UpgradeMrs();
 }
 
-static LONG __stdcall ExceptionFilter(_EXCEPTION_POINTERS* p)
-{
-	return CrashExceptionDump(p, "Gunz.dmp");
-}
 
 static void SetRS2Callbacks()
 {
@@ -595,19 +643,7 @@ static void SetRS2Callbacks()
 #include <signal.h>
 int PASCAL GunzMain(HINSTANCE this_inst, HINSTANCE prev_inst, LPSTR cmdline, int cmdshow)
 {
-	SetUnhandledExceptionFilter(ExceptionFilter);
 
-	_set_invalid_parameter_handler([](const wchar_t* expression,
-		const wchar_t* function,
-		const wchar_t* file,
-		unsigned int line,
-		uintptr_t pReserved)
-	{
-		MLog("Invalid parameter detected in function %s.\n"
-			"File: %s, line: %d.\nExpression: %s.\n",
-			function, file, line, expression);
-		assert(false);
-	});
 
 	g_dwMainThreadID = GetCurrentThreadId();
 
@@ -684,12 +720,6 @@ int PASCAL GunzMain(HINSTANCE this_inst, HINSTANCE prev_inst, LPSTR cmdline, int
 	ZGetConfiguration()->ConvertMacroStrings();
 	ZGetConfiguration()->Save();
 
-	GraphicsAPI GfxAPI = GraphicsAPI::D3D9;
-
-	// TODO: Parse command-line arguments properly
-	if (strstr(cmdline, "/vulkan"))
-		GfxAPI = GraphicsAPI::Vulkan;
-
 	if(!InitializeNotify(ZApplication::GetFileSystem())) {
 		MLog("Failed to load notify.xml\n");
 		return 0;
@@ -698,8 +728,7 @@ int PASCAL GunzMain(HINSTANCE this_inst, HINSTANCE prev_inst, LPSTR cmdline, int
 	SetRS2Callbacks();
 	ApplyInitialConfiguration();
 
-	int nReturn = RMain(APPLICATION_NAME, this_inst, prev_inst, cmdline, cmdshow,
-		&g_ModeParams, WndProc, IDI_ICON1, GfxAPI);
+	int nReturn = RMain(APPLICATION_NAME, &g_ModeParams, WndProc);
 
 #ifdef _MTRACEMEMORY
 	MShutdownTraceMemory();

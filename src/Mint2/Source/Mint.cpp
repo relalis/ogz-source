@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Mint.h"
 #include "MWidget.h"
+#include "MDebug.h"
 #include "tchar.h"
 #include "MFileDialog.h"
 #include "MPopupMenu.h"
@@ -21,7 +22,7 @@
 #include "GlobalTypes.h"
 #include <algorithm>
 
-#ifdef WIN32
+#ifdef RS_CLIENT
 #include "MWindows.h"
 
 static HWND m_hWnd = NULL;
@@ -158,7 +159,7 @@ void Mint::Finalize()
 	m_pDC = NULL;
 }
 
-bool Mint::ProcessEvent(struct HWND__* hwnd, u32 message, u32 wparam, u32 lparam)
+bool Mint::ProcessEvent(HWND hwnd, u32 message, u32 wparam, u32 lparam)
 {
 	if(!m_pMainFrame) return false;
 
@@ -280,7 +281,7 @@ bool Mint::IsEnableIME()
 
 int Mint::RegisterHotKey(u32 nModifier, u32 nVirtKey)
 {
-#ifdef WIN32
+#ifdef RS_CLIENT
 	_ASSERT(m_hWnd != NULL);	// Should call SetHWND() before this function
 
 	char szAtomName[64] = {0,};
@@ -306,7 +307,7 @@ int Mint::RegisterHotKey(u32 nModifier, u32 nVirtKey)
 }
 void Mint::UnregisterHotKey(int nID)
 {
-#ifdef WIN32
+#ifdef RS_CLIENT
 	_ASSERT(m_hWnd!=NULL);	// Should call SetHWND() before this function
 	::UnregisterHotKey(m_hWnd, nID);
 	GlobalDeleteAtom(nID);
@@ -871,8 +872,8 @@ void MDestroySample()
 }
 
 
-#ifdef WIN32
-void Mint::SetHWND(struct HWND__* hWnd)
+#ifdef RS_CLIENT
+void Mint::SetHWND(HWND hWnd)
 {
 	m_hWnd = hWnd;
 
@@ -897,7 +898,7 @@ void Mint::SetHWND(struct HWND__* hWnd)
 		Mint::EnableIME(false);
 	}
 }
-struct HWND__* Mint::GetHWND()
+HWND Mint::GetHWND()
 {
 	return m_hWnd;
 }

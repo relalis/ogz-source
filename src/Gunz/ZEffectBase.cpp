@@ -2,8 +2,8 @@
 
 #include "ZEffectBase.h"
 
-LPDIRECT3DVERTEXBUFFER9	ZEffectBase::m_pVB = NULL;
-LPDIRECT3DINDEXBUFFER9	ZEffectBase::m_pIB = NULL;
+RGVertexBuffer*	ZEffectBase::m_pVB = NULL;
+RGIndexBuffer*	ZEffectBase::m_pIB = NULL;
 DWORD	ZEffectBase::m_dwBase = EFFECTBASE_DISCARD_COUNT;
 
 
@@ -63,12 +63,12 @@ void ZEffectBase::OnRestore()
 {
 	SAFE_RELEASE(m_pVB);
 	if(FAILED(RGetDevice()->CreateVertexBuffer(
-		sizeof(ZEFFECTCUSTOMVERTEX) * EFFECTBASE_DISCARD_COUNT * 4 , D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY , ZEFFECTBASE_D3DFVF, D3DPOOL_DEFAULT, &m_pVB,NULL)))
+		sizeof(ZEFFECTCUSTOMVERTEX) * EFFECTBASE_DISCARD_COUNT * 4 , RGUSAGE_DYNAMIC | RGUSAGE_WRITEONLY , ZEFFECTBASE_D3DFVF, RGPOOL_DEFAULT, &m_pVB,NULL)))
 		return ;
 
 	SAFE_RELEASE(m_pIB);
 	if(FAILED(RGetDevice()->CreateIndexBuffer(
-		sizeof(WORD) * EFFECTBASE_DISCARD_COUNT * 6 , D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY , D3DFMT_INDEX16 , D3DPOOL_DEFAULT, &m_pIB,NULL)))
+		sizeof(WORD) * EFFECTBASE_DISCARD_COUNT * 6 , RGUSAGE_DYNAMIC | RGUSAGE_WRITEONLY , RGFMT_INDEX16 , RGPOOL_DEFAULT, &m_pIB,NULL)))
 		return ;
 
 	m_dwBase = EFFECTBASE_DISCARD_COUNT; 
@@ -86,9 +86,9 @@ void ZEffectBase::BeginState()
 	rmatrix id;
 	GetIdentityMatrix(id);
 
-	LPDIRECT3DDEVICE9 pDevice = RGetDevice();
+	RGDevice* pDevice = RGetDevice();
 
-	RSetTransform(D3DTS_WORLD, id);
+	RSetTransform(RGTS_WORLD, id);
 	pDevice->SetStreamSource(0,m_pVB,0,sizeof(ZEFFECTCUSTOMVERTEX));
 	pDevice->SetIndices(m_pIB);
 	pDevice->SetFVF(ZEFFECTBASE_D3DFVF);

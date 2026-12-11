@@ -149,9 +149,9 @@ void ZCharacterSelectView::DrawCharacterLight(rvector& vCharPos)
 {
 	if (!m_pBackground || !m_pBackground->GetChurchEnd()) return;
 
-	D3DLIGHT9 light;
+	RGLight light;
 
-	light.Type = D3DLIGHT_POINT;
+	light.Type = RGLIGHT_POINT;
 	light.Ambient.r = 0.1f;
 	light.Ambient.g = 0.1f;
 	light.Ambient.b = 0.1f;
@@ -186,14 +186,14 @@ void ZCharacterSelectView::DrawCharacterLight(rvector& vCharPos)
 
 	m_pVisualMesh->SetLight(0, &light, false);
 
-	memset(&light, 0, sizeof(D3DLIGHT9));
+	memset(&light, 0, sizeof(RGLight));
 	light.Attenuation1 = 0.005f;
 
 	m_pVisualMesh->SetLight(1, &light, true);
 
 	RGetShaderMgr()->setAmbient(0x00cccccc);
-	RGetDevice()->SetRenderState(D3DRS_LIGHTING, TRUE);
-	RGetDevice()->SetRenderState(D3DRS_AMBIENT, 0x00cccccc);
+	RGetDevice()->SetRenderState(RGRS_LIGHTING, TRUE);
+	RGetDevice()->SetRenderState(RGRS_AMBIENT, 0x00cccccc);
 
 }
 
@@ -258,8 +258,8 @@ void ZCharacterSelectView::Draw()
 	}
 
 	DWORD dw;
-	RGetDevice()->GetRenderState(D3DRS_FOGENABLE,&dw);
-	RGetDevice()->SetRenderState(D3DRS_FOGENABLE,FALSE);
+	RGetDevice()->GetRenderState(RGRS_FOGENABLE,&dw);
+	RGetDevice()->SetRenderState(RGRS_FOGENABLE,FALSE);
 
 	if(m_pVisualMesh!=NULL)
 	{
@@ -304,7 +304,7 @@ void ZCharacterSelectView::Draw()
 
 	}
 
-	RGetDevice()->SetRenderState(D3DRS_FOGENABLE,dw);
+	RGetDevice()->SetRenderState(RGRS_FOGENABLE,dw);
 }
 
 

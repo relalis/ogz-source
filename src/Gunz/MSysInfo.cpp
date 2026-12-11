@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "MDebug.h"
-#include "d3d9.h"
+#include "RGfx.h"
+#include <sys/utsname.h>
 
 void MSysInfoLog_CPU()
 {
@@ -99,95 +100,23 @@ void MSysInfoLog_CPU()
 
 void MSysInfoLog_Display()
 {
-	HMODULE					hD3DLibrary=NULL;
-	LPDIRECT3D9				pD3D=NULL;
-	LPDIRECT3DDEVICE9		pd3dDevice=NULL;
-	D3DADAPTER_IDENTIFIER9	deviceID;
-
-	hD3DLibrary = LoadLibrary( "d3d9.dll" );
-
-	if (!hD3DLibrary)
-	{
-		mlog("Error, could not load d3d9.dll");
-		return;
-	}
-
-	typedef IDirect3D9 * (__stdcall *D3DCREATETYPE)(UINT);
-	D3DCREATETYPE d3dCreate = (D3DCREATETYPE) GetProcAddress(hD3DLibrary, "Direct3DCreate9");
-
-	if (!d3dCreate)
-	{
-		mlog("Error, could not get proc adress of Direct3DCreate9.");
-		FreeLibrary(hD3DLibrary);
-		return;
-	}
-
-	//just like pID3D = Direct3DCreate9(D3D_SDK_VERSION);
-	pD3D = (*d3dCreate)(D3D_SDK_VERSION);
-	if (!pD3D)
-	{
-		mlog("Error initializing D3D.");
-		FreeLibrary(hD3DLibrary);
-		return;
-	}
-
-	pD3D->GetAdapterIdentifier(0,0,&deviceID);
-	pD3D->Release();
-	FreeLibrary(hD3DLibrary);
-
-#ifndef _PUBLISH
-	mlog("D3D_SDK_VERSION = %d \n", D3D_SDK_VERSION);
-#endif
-
-	mlog("Display Device = %s ( vendor=%x device=%x subsys=%x revision=%x )\n", 
-		deviceID.Description,deviceID.VendorId,deviceID.
-		DeviceId,deviceID.SubSysId,deviceID.Revision);
-
-	mlog("Display Driver Version = %d.%d.%04d.%04d\n",
-		deviceID.DriverVersion.HighPart >> 16 , deviceID.DriverVersion.HighPart & 0xffff,
-		deviceID.DriverVersion.LowPart >> 16 , deviceID.DriverVersion.LowPart & 0xffff );
+	// Vulkan needs a window to enumerate instance extensions, so the adapter is
+	// logged by RealSpace2 once the device is created.
 }
 
 void MSysInfoLog_OS()
 {
-	OSVERSIONINFO os;
-	os.dwOSVersionInfoSize = sizeof(OSVERSIONINFO);
-#pragma warning(push)
-#pragma warning(disable: 4996)
-	GetVersionEx(&os);
-#pragma warning(pop)
-
 	MEMORYSTATUS ms;
 	ms.dwLength = sizeof(MEMORYSTATUS);
 	::GlobalMemoryStatus(&ms);
-	DWORD dwPhysicalMemory;
-	dwPhysicalMemory=ms.dwTotalPhys;
+	DWORD dwPhysicalMemory = ms.dwTotalPhys;
 
-	mlog("Windows = %d.%d Build %d , %s (%dKB) : ", os.dwMajorVersion, os.dwMinorVersion,
-		os.dwBuildNumber, os.szCSDVersion, (int)(dwPhysicalMemory/1024));
-
-	char szDesc[512];
-
-	if(os.dwMajorVersion==5) {
-		if(os.dwMinorVersion==0)		sprintf_safe(szDesc," Windows 2000..\n");
-		else if(os.dwMinorVersion==1)	sprintf_safe(szDesc," Windows xp..\n");
-		else if(os.dwMinorVersion==2)	sprintf_safe(szDesc," Windows 2003..\n");
-		else							sprintf_safe(szDesc," ..\n");
-	}
-	else if(os.dwMajorVersion==4) {
-		if(os.dwMinorVersion==0)		sprintf_safe(szDesc," Windows 95..\n");
-		else if(os.dwMinorVersion==10)	sprintf_safe(szDesc," Windows 98..\n");
-		else if(os.dwMinorVersion==90)	sprintf_safe(szDesc," Windows Me..\n");
-		else							sprintf_safe(szDesc," ..\n");
-	}
-	else if(os.dwMajorVersion==3) {
-		if(os.dwMinorVersion==51)		sprintf_safe(szDesc," Windows NT 3.51..\n");
-		else							sprintf_safe(szDesc," ..\n");
-	}
-	else	{
-		sprintf_safe(szDesc," ..\n");
-	}
-	mlog(szDesc);
+	struct utsname un;
+	if (uname(&un) == 0)
+		mlog("OS = %s %s %s %s (%dKB)\n", un.sysname, un.release, un.version, un.machine,
+			(int)(dwPhysicalMemory / 1024));
+	else
+		mlog("OS = unknown (%dKB)\n", (int)(dwPhysicalMemory / 1024));
 }
 
 void MSysInfoLog()

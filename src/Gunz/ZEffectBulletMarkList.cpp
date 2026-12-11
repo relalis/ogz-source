@@ -106,26 +106,26 @@ void ZEffectBulletMarkList::Update(float fElapsed)
 
 void ZEffectBulletMarkList::BeginState()
 {
-	LPDIRECT3DDEVICE9 pDevice = RGetDevice();
+	RGDevice* pDevice = RGetDevice();
 
-	pDevice->SetRenderState(D3DRS_ALPHAREF, 0x00000000);
-	pDevice->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_NOTEQUAL );
-	pDevice->SetRenderState(D3DRS_ALPHATESTENABLE,	TRUE);
+	pDevice->SetRenderState(RGRS_ALPHAREF, 0x00000000);
+	pDevice->SetRenderState(RGRS_ALPHAFUNC, RGCMP_NOTEQUAL );
+	pDevice->SetRenderState(RGRS_ALPHATESTENABLE,	TRUE);
 
-	pDevice->SetTextureStageState( 0, D3DTSS_COLORARG1 , D3DTA_TEXTURE );
-	pDevice->SetTextureStageState( 0, D3DTSS_COLOROP	, D3DTOP_SELECTARG1 );
-	pDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG1 , D3DTA_TEXTURE );
-	pDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG2 , D3DTA_DIFFUSE );
-	pDevice->SetTextureStageState( 0, D3DTSS_ALPHAOP , D3DTOP_MODULATE );
+	pDevice->SetTextureStageState( 0, RGTSS_COLORARG1 , RGTA_TEXTURE );
+	pDevice->SetTextureStageState( 0, RGTSS_COLOROP	, RGTOP_SELECTARG1 );
+	pDevice->SetTextureStageState( 0, RGTSS_ALPHAARG1 , RGTA_TEXTURE );
+	pDevice->SetTextureStageState( 0, RGTSS_ALPHAARG2 , RGTA_DIFFUSE );
+	pDevice->SetTextureStageState( 0, RGTSS_ALPHAOP , RGTOP_MODULATE );
 
-	pDevice->SetSamplerState( 0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP );
-	pDevice->SetSamplerState( 0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP );
+	pDevice->SetSamplerState( 0, RGSAMP_ADDRESSU, RGTADDRESS_CLAMP );
+	pDevice->SetSamplerState( 0, RGSAMP_ADDRESSV, RGTADDRESS_CLAMP );
 
-	pDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
-	pDevice->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-	pDevice->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+	pDevice->SetRenderState(RGRS_ALPHABLENDENABLE, TRUE);
+	pDevice->SetRenderState(RGRS_SRCBLEND, RGBLEND_SRCALPHA);
+	pDevice->SetRenderState(RGRS_DESTBLEND, RGBLEND_INVSRCALPHA);
 
-	pDevice->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+	pDevice->SetRenderState(RGRS_ZWRITEENABLE, FALSE);
 
 	ZEffectBase::BeginState();
 }
@@ -149,20 +149,20 @@ bool ZEffectBulletMarkList::Draw()
 		if(m_dwBase >= EFFECTBASE_DISCARD_COUNT)
 			m_dwBase = 0;
 
-		DWORD dwThisNum = min(RemainNum, static_cast<u32>(BULLETMARK_FLUSH_COUNT));
+		DWORD dwThisNum = static_cast<DWORD>(std::min<size_t>(RemainNum, static_cast<size_t>(BULLETMARK_FLUSH_COUNT)));
 
 		dwThisNum = min(dwThisNum, EFFECTBASE_DISCARD_COUNT - m_dwBase);
 
 		BYTE *pVertices;
 		if( FAILED( hr = m_pVB->Lock( m_dwBase * sizeof(ZEFFECTCUSTOMVERTEX) * 4, dwThisNum * sizeof(ZEFFECTCUSTOMVERTEX) * 4,
-			(VOID**)&pVertices, m_dwBase ? D3DLOCK_NOOVERWRITE : D3DLOCK_DISCARD ) ) )
+			(VOID**)&pVertices, m_dwBase ? RGLOCK_NOOVERWRITE : RGLOCK_DISCARD ) ) )
 		{
 			return false;
 		}
 
 		BYTE *pInd;
 		if( FAILED( hr = m_pIB->Lock( m_dwBase * sizeof(WORD) * 6, dwThisNum * sizeof(WORD) * 6,
-			(VOID**)&pInd, m_dwBase ? D3DLOCK_NOOVERWRITE : D3DLOCK_DISCARD ) ) )
+			(VOID**)&pInd, m_dwBase ? RGLOCK_NOOVERWRITE : RGLOCK_DISCARD ) ) )
 		{
 			return false;
 		}
@@ -191,7 +191,7 @@ bool ZEffectBulletMarkList::Draw()
 		m_pVB->Unlock();
 		m_pIB->Unlock();
 
-		if(FAILED( hr = RGetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLELIST,0,m_dwBase*4,dwThisNum*4,m_dwBase*6,dwThisNum*2) ))
+		if(FAILED( hr = RGetDevice()->DrawIndexedPrimitive(RGPT_TRIANGLELIST,0,m_dwBase*4,dwThisNum*4,m_dwBase*6,dwThisNum*2) ))
 			return false;
 
 		m_dwBase+=dwThisNum;

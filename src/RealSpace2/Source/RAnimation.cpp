@@ -129,7 +129,7 @@ bool RAnimation::LoadAni(const char* filename)
 
 AnimationLoopType RAnimation::GetAnimationLoopType()
 {
-#ifdef _WIN32
+#ifdef RS_CLIENT
 	if(RMesh::m_bToolMesh)
 		return RAniLoopType_Loop;
 #endif

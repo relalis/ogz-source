@@ -18,19 +18,19 @@ struct WaterVertex
 };
 
 #define MAXNUM_WATER_MESH_VERTEX	2000
-#define WATERVERTEX_TYPE	(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX2)
+#define WATERVERTEX_TYPE	(RGFVF_XYZ | RGFVF_NORMAL | RGFVF_TEX2)
 #define WATERTEXTURE_SIZE	512
 #define WAVE_PITCH			50
 #define WATER_UPDATE_INTERVAL 30
 const char* waterHitSoundName = "fx_bullethit_mt_wat";
 
-LPDIRECT3DDEVICE9		g_pDevice = g_pDevice;
-LPDIRECT3DSURFACE9		g_pSufBackBuffer = 0;
-LPDIRECT3DSURFACE9		g_pSufDepthBuffer = 0;
-LPDIRECT3DSURFACE9		g_pSufReflection = 0;
-LPDIRECT3DSURFACE9		g_pSufRefDepthBuffer = 0;
-LPDIRECT3DTEXTURE9		g_pTexReflection = 0;
-LPDIRECT3DVERTEXBUFFER9	g_pVBForWaterMesh = 0;
+RGDevice*		g_pDevice = g_pDevice;
+RGSurface*		g_pSufBackBuffer = 0;
+RGSurface*		g_pSufDepthBuffer = 0;
+RGSurface*		g_pSufReflection = 0;
+RGSurface*		g_pSufRefDepthBuffer = 0;
+RGTexture*		g_pTexReflection = 0;
+RGVertexBuffer*	g_pVBForWaterMesh = 0;
 WaterVertex				g_waterVertexBuffer[MAXNUM_WATER_MESH_VERTEX];
 RTLVertex				g_underWaterVertexBuffer[4];
 
@@ -126,7 +126,7 @@ void ZWaterList::OnRestore()
 
 	if( g_pVBForWaterMesh==NULL) {
 		if(FAILED( g_pDevice->CreateVertexBuffer( MAXNUM_WATER_MESH_VERTEX * sizeof(WaterVertex), 
-							D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY, WATERVERTEX_TYPE, D3DPOOL_DEFAULT, &g_pVBForWaterMesh ,NULL)))
+							RGUSAGE_DYNAMIC | RGUSAGE_WRITEONLY, WATERVERTEX_TYPE, RGPOOL_DEFAULT, &g_pVBForWaterMesh ,NULL)))
 		{
 			mlog( "Fail to Create Vertex Buffer for Water Mesh\n" );
 			g_pVBForWaterMesh = 0;
@@ -190,19 +190,19 @@ void ZWaterList::PreRender()
 
 void ZWaterList::PostRender()
 {
-	g_pDevice->SetRenderState( D3DRS_CULLMODE, D3DCULL_CCW );
-	g_pDevice->SetRenderState( D3DRS_LIGHTING, TRUE );
-	g_pDevice->SetRenderState( D3DRS_TEXTUREFACTOR, 0x00000000 );
-	g_pDevice->SetRenderState( D3DRS_ALPHABLENDENABLE, FALSE );
-	g_pDevice->SetRenderState( D3DRS_ZWRITEENABLE, TRUE );
- 	g_pDevice->SetRenderState( D3DRS_ALPHAFUNC,	D3DCMP_ALWAYS );
-	g_pDevice->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-	g_pDevice->SetTextureStageState( 0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-	g_pDevice->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE );
-	g_pDevice->SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_SELECTARG2 );
-	g_pDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE );
-	g_pDevice->SetTextureStageState( 1, D3DTSS_COLOROP,	 D3DTOP_DISABLE );
-	g_pDevice->SetTextureStageState( 1, D3DTSS_ALPHAOP,  D3DTOP_DISABLE );
+	g_pDevice->SetRenderState( RGRS_CULLMODE, RGCULL_CCW );
+	g_pDevice->SetRenderState( RGRS_LIGHTING, TRUE );
+	g_pDevice->SetRenderState( RGRS_TEXTUREFACTOR, 0x00000000 );
+	g_pDevice->SetRenderState( RGRS_ALPHABLENDENABLE, FALSE );
+	g_pDevice->SetRenderState( RGRS_ZWRITEENABLE, TRUE );
+ 	g_pDevice->SetRenderState( RGRS_ALPHAFUNC,	RGCMP_ALWAYS );
+	g_pDevice->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_TEXTURE );
+	g_pDevice->SetTextureStageState( 0, RGTSS_COLORARG2, RGTA_DIFFUSE);
+	g_pDevice->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_MODULATE );
+	g_pDevice->SetTextureStageState( 0, RGTSS_ALPHAOP,   RGTOP_SELECTARG2 );
+	g_pDevice->SetTextureStageState( 0, RGTSS_ALPHAARG2, RGTA_DIFFUSE );
+	g_pDevice->SetTextureStageState( 1, RGTSS_COLOROP,	 RGTOP_DISABLE );
+	g_pDevice->SetTextureStageState( 1, RGTSS_ALPHAOP,  RGTOP_DISABLE );
 }
 
 bool ZWaterList::SetSurface(bool b)
@@ -213,10 +213,10 @@ bool ZWaterList::SetSurface(bool b)
 
 		if(g_pTexReflection==NULL) {
 			if(FAILED(RGetDevice()->CreateTexture(WATERTEXTURE_SIZE, WATERTEXTURE_SIZE,
-				1, D3DUSAGE_RENDERTARGET, pixelFormat, D3DPOOL_DEFAULT, &g_pTexReflection, nullptr)))
+				1, RGUSAGE_RENDERTARGET, pixelFormat, RGPOOL_DEFAULT, &g_pTexReflection, nullptr)))
 			{
 				if (FAILED(RGetDevice()->CreateTexture(WATERTEXTURE_SIZE, WATERTEXTURE_SIZE,
-					1, D3DUSAGE_DYNAMIC | D3DUSAGE_RENDERTARGET, pixelFormat, D3DPOOL_DEFAULT,
+					1, RGUSAGE_DYNAMIC | RGUSAGE_RENDERTARGET, pixelFormat, RGPOOL_DEFAULT,
 					&g_pTexReflection, nullptr)))
 				{
 					mlog("Fail to Create Reflection Texture for Water Mesh\n");
@@ -234,11 +234,11 @@ bool ZWaterList::SetSurface(bool b)
 				return false;
 			}
 		}
-        D3DSURFACE_DESC sufdesc;
+        RGSurfaceDesc sufdesc;
 		g_pSufReflection->GetDesc(&sufdesc);
 
 		if(g_pSufRefDepthBuffer==NULL) {
-			if(FAILED(g_pDevice->CreateDepthStencilSurface(sufdesc.Width, sufdesc.Height, D3DFMT_D16, D3DMULTISAMPLE_NONE,0,TRUE, &g_pSufRefDepthBuffer ,NULL)))
+			if(FAILED(g_pDevice->CreateDepthStencilSurface(sufdesc.Width, sufdesc.Height, RGFMT_D16, RGMULTISAMPLE_NONE,0,TRUE, &g_pSufRefDepthBuffer ,NULL)))
 			{
 				mlog( "Fail to Create Reflection Depth Buffer for Water Mesh\n" );
 				g_pTexReflection = 0;
@@ -334,9 +334,9 @@ bool ZWater::SetMesh( RMeshNode* meshNode )
 		m_pTexture = pMtrl->m_pTexture;
 
 		// set Material
-		memset(&m_mtrl,0, sizeof(D3DMATERIAL9));
-		m_mtrl.Ambient = static_cast<D3DCOLORVALUE>(pMtrl->m_ambient);
-		m_mtrl.Diffuse = static_cast<D3DCOLORVALUE>(pMtrl->m_diffuse);
+		memset(&m_mtrl,0, sizeof(RGMaterial));
+		m_mtrl.Ambient = static_cast<RGColorValue>(pMtrl->m_ambient);
+		m_mtrl.Diffuse = static_cast<RGColorValue>(pMtrl->m_diffuse);
 		m_mtrl.Diffuse.a = 0.5;	m_mtrl.Power = 0;
 		m_mtrl.Specular.a = 0;	m_mtrl.Specular.r = 0;	m_mtrl.Specular.g = 0;	m_mtrl.Specular.b = 0;
 	}	
@@ -350,7 +350,7 @@ bool ZWater::SetMesh( RMeshNode* meshNode )
 			indexList[3*i+j] = meshNode->m_face_list[i].m_point_index[j];
 		}
 	}
-	if(FAILED( g_pDevice->CreateIndexBuffer( m_nFaces * 3 * sizeof(WORD), D3DUSAGE_WRITEONLY, D3DFMT_INDEX16, D3DPOOL_MANAGED, &m_pIndexBuffer ,NULL)))
+	if(FAILED( g_pDevice->CreateIndexBuffer( m_nFaces * 3 * sizeof(WORD), RGUSAGE_WRITEONLY, RGFMT_INDEX16, RGPOOL_MANAGED, &m_pIndexBuffer ,NULL)))
 	{
 		mlog( "Fail to Create Index Buffer \n" );
 		return false;
@@ -376,7 +376,7 @@ bool ZWater::RenderReflectionSurface()
 {
 	if(g_pSufReflection == NULL || g_pSufRefDepthBuffer == NULL ) return false;
 
-	rmatrix viewOrg = RGetTransform(D3DTS_VIEW);
+	rmatrix viewOrg = RGetTransform(RGTS_VIEW);
 
 	// Set Camera Position.. 
 
@@ -390,7 +390,7 @@ bool ZWater::RenderReflectionSurface()
 
 
 	auto viewMat = ViewMatrix(cameraPos, cameraDir, cameraUp);
-	RSetTransform(D3DTS_VIEW, viewMat);
+	RSetTransform(RGTS_VIEW, viewMat);
 
 	// Redirection Render Target
  	g_pDevice->GetRenderTarget( 0 , &g_pSufBackBuffer );
@@ -399,10 +399,10 @@ bool ZWater::RenderReflectionSurface()
 	g_pDevice->SetRenderTarget( 0,g_pSufReflection );
 	g_pDevice->SetDepthStencilSurface(g_pSufRefDepthBuffer);
 
-	g_pDevice->Clear(0,NULL,D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER,0x00000000,1.0f,0.0f);
+	g_pDevice->Clear(0,NULL,RGCLEAR_TARGET|RGCLEAR_ZBUFFER,0x00000000,1.0f,0.0f);
 
 	// pre render
-	rmatrix proj = RGetTransform(D3DTS_PROJECTION);
+	rmatrix proj = RGetTransform(RGTS_PROJECTION);
 	rmatrix transform = viewMat * proj;
 
 	for( int i=0; i<m_nVerts; ++i )
@@ -416,7 +416,7 @@ bool ZWater::RenderReflectionSurface()
 	// render
 	if(RIsAvailUserClipPlane())
 	{
-		g_pDevice->SetRenderState(D3DRS_CLIPPLANEENABLE, TRUE );
+		g_pDevice->SetRenderState(RGRS_CLIPPLANEENABLE, TRUE );
 		rplane p = rplane(0,0,1,-m_fbaseZpos+10.0f);
 		g_pDevice->SetClipPlane(0,(float*)p);
 	}
@@ -432,14 +432,14 @@ bool ZWater::RenderReflectionSurface()
 
 	if(RIsAvailUserClipPlane())
 	{
-		g_pDevice->SetRenderState(D3DRS_CLIPPLANEENABLE, FALSE );
+		g_pDevice->SetRenderState(RGRS_CLIPPLANEENABLE, FALSE );
 	}
 
 	// Restore Render Target
 	g_pDevice->SetRenderTarget( 0,g_pSufBackBuffer );
 	g_pDevice->SetDepthStencilSurface(g_pSufDepthBuffer);
 
-	RSetTransform(D3DTS_VIEW, viewOrg);
+	RSetTransform(RGTS_VIEW, viewOrg);
 	SAFE_RELEASE(g_pSufBackBuffer);
 	SAFE_RELEASE(g_pSufDepthBuffer);
 	
@@ -457,16 +457,16 @@ bool ZWater::RenderUnderWater()
 	g_underWaterVertexBuffer[3].p.x = RGetScreenWidth();
 	g_underWaterVertexBuffer[3].tu += 0.001f;
 
-	g_pDevice->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-	g_pDevice->SetTextureStageState( 0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
- 	g_pDevice->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE);
-	g_pDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
-	g_pDevice->SetRenderState( D3DRS_TEXTUREFACTOR, 0x66000000 );
-	g_pDevice->SetTextureStageState( 0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1 );
+	g_pDevice->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_TEXTURE );
+	g_pDevice->SetTextureStageState( 0, RGTSS_COLORARG2, RGTA_DIFFUSE);
+ 	g_pDevice->SetTextureStageState( 0, RGTSS_COLOROP,   RGTOP_MODULATE);
+	g_pDevice->SetTextureStageState( 0, RGTSS_ALPHAARG1, RGTA_TFACTOR);
+	g_pDevice->SetRenderState( RGRS_TEXTUREFACTOR, 0x66000000 );
+	g_pDevice->SetTextureStageState( 0, RGTSS_ALPHAOP, RGTOP_SELECTARG1 );
 
-	g_pDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE );
+	g_pDevice->SetRenderState(RGRS_ALPHABLENDENABLE, TRUE );
 	g_pDevice->SetFVF( RTLVertexType );
-	g_pDevice->DrawPrimitiveUP( D3DPT_TRIANGLEFAN, 2, g_underWaterVertexBuffer, sizeof(RTLVertex) );
+	g_pDevice->DrawPrimitiveUP( RGPT_TRIANGLEFAN, 2, g_underWaterVertexBuffer, sizeof(RTLVertex) );
 
 	return true;
 }
@@ -512,38 +512,38 @@ void MakeBuffer()
 
 void RenderBuffer()
 {
-	RGetDevice()->SetRenderState( D3DRS_ALPHABLENDENABLE, TRUE );
-	RGetDevice()->SetRenderState( D3DRS_SRCBLEND, D3DBLEND_SRCALPHA );
-	RGetDevice()->SetRenderState( D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA );
+	RGetDevice()->SetRenderState( RGRS_ALPHABLENDENABLE, TRUE );
+	RGetDevice()->SetRenderState( RGRS_SRCBLEND, RGBLEND_SRCALPHA );
+	RGetDevice()->SetRenderState( RGRS_DESTBLEND, RGBLEND_INVSRCALPHA );
 
 	if( g_pTexReflection != 0 )
 	{
-//		RGetDevice()->SetTextureStageState( 0, D3DTSS_COLOROP, D3DTOP_BLENDFACTORALPHA );
-		RGetDevice()->SetTextureStageState( 0, D3DTSS_COLOROP, D3DTOP_MODULATE );
-//		RGetDevice()->SetTextureStageState( 0, D3DTSS_COLOROP, D3DTOP_MODULATE4X );
-		RGetDevice()->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_DIFFUSE );
-		RGetDevice()->SetTextureStageState( 0, D3DTSS_COLORARG2, D3DTA_TEXTURE );
+//		RGetDevice()->SetTextureStageState( 0, RGTSS_COLOROP, RGTOP_BLENDFACTORALPHA );
+		RGetDevice()->SetTextureStageState( 0, RGTSS_COLOROP, RGTOP_MODULATE );
+//		RGetDevice()->SetTextureStageState( 0, RGTSS_COLOROP, RGTOP_MODULATE4X );
+		RGetDevice()->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_DIFFUSE );
+		RGetDevice()->SetTextureStageState( 0, RGTSS_COLORARG2, RGTA_TEXTURE );
 		RGetDevice()->SetTexture( 0, g_pTexReflection );
 	}
 	else
 	{
-		RGetDevice()->SetTextureStageState( 0, D3DTSS_COLOROP, D3DTOP_SELECTARG1 );
-		RGetDevice()->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_DIFFUSE );
+		RGetDevice()->SetTextureStageState( 0, RGTSS_COLOROP, RGTOP_SELECTARG1 );
+		RGetDevice()->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_DIFFUSE );
 	}
 
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1 );
-	RGetDevice()->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR );
+	RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAOP, RGTOP_SELECTARG1 );
+	RGetDevice()->SetTextureStageState( 0, RGTSS_ALPHAARG1, RGTA_TFACTOR );
 
 	float alpha	= 1.f;//max(min( ((mfPower - elapsedTime)/CLEAR_TIME_DURATION), 1.0f ), 0.0f);
 
-	RGetDevice()->SetRenderState( D3DRS_TEXTUREFACTOR,(DWORD)((BYTE)( 0xFF * alpha ))<<24 );
+	RGetDevice()->SetRenderState( RGRS_TEXTUREFACTOR,(DWORD)((BYTE)( 0xFF * alpha ))<<24 );
 
 	RGetDevice()->SetFVF( RTLVertexType );
 //	DWORD dw;
-//	RGetDevice()->GetRenderState( D3DRS_ZENABLE, &dw );
-//	RGetDevice()->SetRenderState( D3DRS_ZENABLE, D3DZB_FALSE );
-	RGetDevice()->DrawPrimitiveUP( D3DPT_TRIANGLEFAN, 2, m_buffer, sizeof(RTLVertex) );
-//	RGetDevice()->SetRenderState( D3DRS_ZENABLE, dw );
+//	RGetDevice()->GetRenderState( RGRS_ZENABLE, &dw );
+//	RGetDevice()->SetRenderState( RGRS_ZENABLE, RGZB_FALSE );
+	RGetDevice()->DrawPrimitiveUP( RGPT_TRIANGLEFAN, 2, m_buffer, sizeof(RTLVertex) );
+//	RGetDevice()->SetRenderState( RGRS_ZENABLE, dw );
 }
 
 void ZWater::Render()
@@ -564,46 +564,46 @@ void ZWater::Render()
 		}
 	}
 
-//	RGetDevice()->SetRenderState( D3DRS_FILLMODE , D3DFILL_WIREFRAME );
+//	RGetDevice()->SetRenderState( RGRS_FILLMODE , RGFILL_WIREFRAME );
 
-  	g_pDevice->SetRenderState( D3DRS_CULLMODE, D3DCULL_NONE );
-	g_pDevice->SetRenderState( D3DRS_LIGHTING, FALSE );
-    g_pDevice->SetRenderState( D3DRS_TEXTUREFACTOR, (DWORD)0x77000000 );
-  	g_pDevice->SetRenderState( D3DRS_ALPHABLENDENABLE, TRUE );
+  	g_pDevice->SetRenderState( RGRS_CULLMODE, RGCULL_NONE );
+	g_pDevice->SetRenderState( RGRS_LIGHTING, FALSE );
+    g_pDevice->SetRenderState( RGRS_TEXTUREFACTOR, (DWORD)0x77000000 );
+  	g_pDevice->SetRenderState( RGRS_ALPHABLENDENABLE, TRUE );
 
-	g_pDevice->SetRenderState( D3DRS_SRCBLEND,D3DBLEND_SRCALPHA );
-	g_pDevice->SetRenderState( D3DRS_DESTBLEND,D3DBLEND_INVSRCALPHA  );
-//	g_pDevice->SetRenderState( D3DRS_SRCBLEND,  D3DBLEND_SRCALPHA);
-//	g_pDevice->SetRenderState( D3DRS_DESTBLEND, D3DBLEND_ONE);
+	g_pDevice->SetRenderState( RGRS_SRCBLEND,RGBLEND_SRCALPHA );
+	g_pDevice->SetRenderState( RGRS_DESTBLEND,RGBLEND_INVSRCALPHA  );
+//	g_pDevice->SetRenderState( RGRS_SRCBLEND,  RGBLEND_SRCALPHA);
+//	g_pDevice->SetRenderState( RGRS_DESTBLEND, RGBLEND_ONE);
 
-	g_pDevice->SetRenderState( D3DRS_ZWRITEENABLE, TRUE );
- 	g_pDevice->SetRenderState( D3DRS_ALPHAFUNC,	D3DCMP_ALWAYS );
+	g_pDevice->SetRenderState( RGRS_ZWRITEENABLE, TRUE );
+ 	g_pDevice->SetRenderState( RGRS_ALPHAFUNC,	RGCMP_ALWAYS );
   
 	if( Z_VIDEO_REFLECTION && RCameraPosition.z > m_fbaseZpos )
 	{ 
-		g_pDevice->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-		g_pDevice->SetTextureStageState( 0, D3DTSS_COLOROP, D3DTOP_SELECTARG1 );
- 		g_pDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR );
-		g_pDevice->SetTextureStageState( 0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1 );
- 		g_pDevice->SetTextureStageState( 1, D3DTSS_COLORARG1, D3DTA_CURRENT );
- 		g_pDevice->SetTextureStageState( 1, D3DTSS_COLORARG2, D3DTA_TEXTURE );
-		g_pDevice->SetTextureStageState( 1, D3DTSS_COLOROP, D3DTOP_ADDSMOOTH );
+		g_pDevice->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_TEXTURE );
+		g_pDevice->SetTextureStageState( 0, RGTSS_COLOROP, RGTOP_SELECTARG1 );
+ 		g_pDevice->SetTextureStageState( 0, RGTSS_ALPHAARG1, RGTA_TFACTOR );
+		g_pDevice->SetTextureStageState( 0, RGTSS_ALPHAOP, RGTOP_SELECTARG1 );
+ 		g_pDevice->SetTextureStageState( 1, RGTSS_COLORARG1, RGTA_CURRENT );
+ 		g_pDevice->SetTextureStageState( 1, RGTSS_COLORARG2, RGTA_TEXTURE );
+		g_pDevice->SetTextureStageState( 1, RGTSS_COLOROP, RGTOP_ADDSMOOTH );
 
-		g_pDevice->SetTextureStageState( 1, D3DTSS_ALPHAARG1, D3DTA_CURRENT );
- 		g_pDevice->SetTextureStageState( 1, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1 );
+		g_pDevice->SetTextureStageState( 1, RGTSS_ALPHAARG1, RGTA_CURRENT );
+ 		g_pDevice->SetTextureStageState( 1, RGTSS_ALPHAOP, RGTOP_SELECTARG1 );
 
- 		g_pDevice->SetSamplerState( 1, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP );
-		g_pDevice->SetSamplerState( 1, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP );
+ 		g_pDevice->SetSamplerState( 1, RGSAMP_ADDRESSU, RGTADDRESS_CLAMP );
+		g_pDevice->SetSamplerState( 1, RGSAMP_ADDRESSV, RGTADDRESS_CLAMP );
 
 	}
 	else
 	{
-		g_pDevice->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-		g_pDevice->SetTextureStageState( 0, D3DTSS_COLOROP, D3DTOP_SELECTARG1 );
-		g_pDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR );
-		g_pDevice->SetTextureStageState( 0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1 );
-		g_pDevice->SetTextureStageState( 1, D3DTSS_COLOROP,	 D3DTOP_DISABLE );
-		g_pDevice->SetTextureStageState( 1, D3DTSS_ALPHAOP,  D3DTOP_DISABLE );
+		g_pDevice->SetTextureStageState( 0, RGTSS_COLORARG1, RGTA_TEXTURE );
+		g_pDevice->SetTextureStageState( 0, RGTSS_COLOROP, RGTOP_SELECTARG1 );
+		g_pDevice->SetTextureStageState( 0, RGTSS_ALPHAARG1, RGTA_TFACTOR );
+		g_pDevice->SetTextureStageState( 0, RGTSS_ALPHAOP, RGTOP_SELECTARG1 );
+		g_pDevice->SetTextureStageState( 1, RGTSS_COLOROP,	 RGTOP_DISABLE );
+		g_pDevice->SetTextureStageState( 1, RGTSS_ALPHAOP,  RGTOP_DISABLE );
 	}
 	
 	// copy vertices
@@ -652,13 +652,13 @@ void ZWater::Render()
 	// set transform
 	rmatrix mat;
 	GetIdentityMatrix(mat);
-	RSetTransform(D3DTS_WORLD, mat);
+	RSetTransform(RGTS_WORLD, mat);
 
 	// render
 	g_pDevice->SetStreamSource( 0, g_pVBForWaterMesh, 0,sizeof(WaterVertex) );
 	g_pDevice->SetIndices( m_pIndexBuffer );
 	g_pDevice->SetFVF( WATERVERTEX_TYPE );
-	g_pDevice->DrawIndexedPrimitive( D3DPT_TRIANGLELIST,0, 0, m_nVerts, 0, m_nFaces);
+	g_pDevice->DrawIndexedPrimitive( RGPT_TRIANGLELIST,0, 0, m_nVerts, 0, m_nFaces);
 }
 
 void ZWater::Update()
